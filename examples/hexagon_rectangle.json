@@ -1,0 +1,19 @@
+// Example: cover a 3 x 2 rectangle using a regular hexagon tiling.
+{
+  // Radius r of the "unit disk" attached to every tile.
+  "radius": 1.0,
+
+  // The shape S that must be covered.
+  "shape": {
+    "type": "polygon",                          // "polygon" or "circle"
+    "points": [[0,0],[3,0],[3,2],[0,2]]         // vertices of S, in order
+  },
+
+  // A single tile; the tiling of the plane is built from it automatically.
+  "tile": {
+    // Vertices of the tile: a regular hexagon with side length 1.
+    "points": [[1,0],[0.5,0.8660254],[-0.5,0.8660254],[-1,0],[-0.5,-0.8660254],[0.5,-0.8660254]],
+    // Where each tile's disk is centred: "centroid" or explicit [x, y].
+    "reference": "centroid"
+  }
+}

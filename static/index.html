@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Min Tile Cover</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d2126; --muted: #6b717a; --line: #e2e0da;
+    --accent: #2f6fdb; --accent-ink: #fff; --shape: #3d7dd8; --disk: #d1495b; --tile: #f2c14e;
+    --good: #2e8b57;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  .app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 16px; }
+  main { position: relative; display: flex; flex-direction: column; min-width: 0; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  label.field { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  input[type=number] { width: 90px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  button { font: inherit; padding: 6px 11px; border-radius: 7px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button:hover { border-color: #c9c6be; }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; width: 100%; padding: 9px; }
+  button.primary:disabled { opacity: .5; cursor: default; }
+  button.stop { width: 100%; margin-top: 6px; }
+  .fam-group { margin-bottom: 6px; }
+  .fam-group > .gh { display: flex; justify-content: space-between; font-weight: 600; font-size: 13px; margin: 6px 0 3px; }
+  .fam-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 6px; }
+  .fam-list label { font-size: 12.5px; display: flex; gap: 4px; align-items: center; cursor: pointer; }
+  .fam-list label span { white-space: nowrap; }
+  .link { color: var(--accent); cursor: pointer; font-weight: 400; font-size: 12px; }
+  .toolbar { display: flex; gap: 6px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; }
+  .toolbar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+  canvas { flex: 1; width: 100%; min-height: 0; display: block; background: #fbfbf9; cursor: crosshair; }
+  .status { padding: 8px 14px; background: var(--panel); border-top: 1px solid var(--line); font-size: 13px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .bar { flex: 1; min-width: 120px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 4px; border-bottom: 1px solid var(--line); }
+  td { padding: 4px; border-bottom: 1px solid #f0eee9; vertical-align: middle; }
+  tr.res { cursor: pointer; }
+  tr.res:hover td { background: #f6f5f1; }
+  tr.res.sel td { background: #eaf1fd; }
+  tr.res.best td:first-child { font-weight: 700; color: var(--good); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .winner { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: #fcfcfa; display: none; }
+  .winner b { font-size: 15px; }
+  .winner .desc { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .err { color: #b3261e; font-size: 13px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Min Tile Cover</h1>
+    <div class="sub">Draw a shape, then find the tile whose disks cover it with the fewest tiles.</div>
+
+    <h2>Parameters</h2>
+    <label class="field">Disk radius r <input id="radius" type="number" value="1" min="0.05" step="0.1"></label>
+    <label class="field">Time budget (seconds) <input id="time" type="number" value="90" min="5" step="5"></label>
+    <label class="field">Tile shapes per family <input id="samples" type="number" value="4" min="1" max="30" step="1"></label>
+    <div class="sub" style="margin:0">Each tile is scaled so its farthest vertex is exactly r from its centroid (the disk centre), so every tile fits inside its own disk.</div>
+
+    <h2>Tile families</h2>
+    <div id="families"></div>
+
+    <h2>Run</h2>
+    <button id="run" class="primary">Find best tile</button>
+    <button id="stop" class="stop" disabled>Stop</button>
+    <div id="err" class="err"></div>
+    <div id="winner" class="winner"></div>
+
+    <h2>Results</h2>
+    <table>
+      <thead><tr><th>Family</th><th class="num">Tiles</th><th class="num">Tried</th></tr></thead>
+      <tbody id="results"><tr><td colspan="3" style="color:var(--muted)">No run yet.</td></tr></tbody>
+    </table>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <button data-tool="polygon" class="on">Polygon</button>
+      <button data-tool="rect">Rectangle</button>
+      <button data-tool="circle">Circle</button>
+      <button data-tool="edit">Move vertices</button>
+      <span class="sep"></span>
+      <button id="undo">Undo point</button>
+      <button id="clear">Clear</button>
+      <span class="sep"></span>
+      <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="snap" checked> Snap to grid</label>
+      <button id="fit">Fit view</button>
+      <span class="hint" id="hint"></span>
+    </div>
+    <canvas id="cv"></canvas>
+    <div class="status">
+      <span id="statusText">Draw a shape to begin.</span>
+      <div class="bar"><div id="prog"></div></div>
+      <span class="legend">
+        <span><i class="sw" style="background:var(--shape);opacity:.5"></i>shape</span>
+        <span><i class="sw" style="background:var(--tile)"></i>chosen tile</span>
+        <span><i class="sw" style="background:var(--disk)"></i>disk</span>
+      </span>
+    </div>
+  </main>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let tool = 'polygon';
+let pts = [];            // shape vertices in world units
+let closed = false;
+let drag = null;         // rectangle / circle drag start
+let hover = null;        // mouse position (world)
+let editIdx = -1;
+let view = { cx: 2, cy: 1.5, scale: 80 };   // world centre + pixels per unit
+let solution = null;     // solution currently displayed
+let families = [];
+let status = null;
+let selectedFam = null;
+let pollTimer = null;
+
+const $ = id => document.getElementById(id);
+const radius = () => Math.max(0.05, parseFloat($('radius').value) || 1);
+
+// ---------------------------------------------------------------------------
+// Coordinates
+// ---------------------------------------------------------------------------
+function resize() {
+  const r = cv.getBoundingClientRect();
+  cv.width = r.width * devicePixelRatio;
+  cv.height = r.height * devicePixelRatio;
+  draw();
+}
+function toScreen([x, y]) {
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  return [w / 2 + (x - view.cx) * view.scale, h / 2 - (y - view.cy) * view.scale];
+}
+function toWorld(sx, sy) {
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  return [view.cx + (sx - w / 2) / view.scale, view.cy - (sy - h / 2) / view.scale];
+}
+function gridStep() { return radius() / 4; }
+function snap(p) {
+  if (!$('snap').checked) return p;
+  const g = gridStep();
+  return [Math.round(p[0] / g) * g, Math.round(p[1] / g) * g];
+}
+function eventWorld(e) {
+  const r = cv.getBoundingClientRect();
+  return toWorld(e.clientX - r.left, e.clientY - r.top);
+}
+
+// ---------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------
+function path(poly, close = true) {
+  ctx.beginPath();
+  poly.forEach((p, i) => { const [x, y] = toScreen(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  if (close) ctx.closePath();
+}
+function drawGrid() {
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  const [x0, y1] = toWorld(0, 0), [x1, y0] = toWorld(w, h);
+  let g = gridStep();
+  while (g * view.scale < 7) g *= 4;
+  ctx.lineWidth = 1;
+  for (let k = Math.floor(x0 / g); k <= x1 / g; k++) {
+    const major = k % 4 === 0;
+    ctx.strokeStyle = major ? '#e1dfd8' : '#efede8';
+    const [sx] = toScreen([k * g, 0]);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+  }
+  for (let k = Math.floor(y0 / g); k <= y1 / g; k++) {
+    const major = k % 4 === 0;
+    ctx.strokeStyle = major ? '#e1dfd8' : '#efede8';
+    const [, sy] = toScreen([0, k * g]);
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+  }
+  // scale reference: one disk of radius r in the corner
+  const r = radius();
+  const ref = toWorld(20 + r * view.scale, h - 20 - r * view.scale);
+  ctx.strokeStyle = '#c4c1b8'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); const [rx, ry] = toScreen(ref); ctx.arc(rx, ry, r * view.scale, 0, 2 * Math.PI); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#9a978e'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('r = ' + r, rx, ry + 4);
+}
+const shapeDrag = () => drag && !drag.pan;
+function currentShape() {
+  if (shapeDrag() && hover) {
+    if (tool === 'rect') return rectPts(drag, hover);
+    if (tool === 'circle') return circlePts(drag, hover);
+  }
+  return pts;
+}
+function rectPts(a, b) { return [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]]; }
+function circlePts(c, p) {
+  const R = Math.hypot(p[0] - c[0], p[1] - c[1]); const n = 96;
+  return Array.from({ length: n }, (_, i) => [c[0] + R * Math.cos(2 * Math.PI * i / n), c[1] + R * Math.sin(2 * Math.PI * i / n)]);
+}
+function draw() {
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  drawGrid();
+
+  if (solution) {
+    for (const t of solution.tiles) {
+      path(t.poly);
+      if (t.chosen) { ctx.fillStyle = 'rgba(242,193,78,.55)'; ctx.fill(); }
+      ctx.strokeStyle = t.chosen ? '#b08a2c' : '#c9c6bd'; ctx.lineWidth = t.chosen ? 1.2 : .8; ctx.stroke();
+    }
+  }
+  const S = currentShape();
+  if (S.length) {
+    path(S, closed || shapeDrag());
+    if (closed || shapeDrag()) { ctx.fillStyle = 'rgba(61,125,216,.28)'; ctx.fill(); }
+    ctx.strokeStyle = '#1d4f9c'; ctx.lineWidth = 2; ctx.stroke();
+    if (!closed && !shapeDrag() && hover && tool === 'polygon') {
+      ctx.setLineDash([5, 4]); path([S[S.length - 1], snap(hover)], false); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (tool === 'polygon' || tool === 'edit') {
+      S.forEach((p, i) => {
+        const [x, y] = toScreen(p);
+        ctx.beginPath(); ctx.arc(x, y, i === 0 && !closed ? 6 : 4, 0, 2 * Math.PI);
+        ctx.fillStyle = i === editIdx ? '#1d4f9c' : '#fff'; ctx.fill();
+        ctx.strokeStyle = '#1d4f9c'; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+    }
+  }
+  if (solution) {
+    for (const c of solution.centers) {
+      const [x, y] = toScreen(c);
+      ctx.beginPath(); ctx.arc(x, y, solution.r * view.scale, 0, 2 * Math.PI);
+      ctx.strokeStyle = 'rgba(209,73,91,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 2 * Math.PI); ctx.fillStyle = '#d1495b'; ctx.fill();
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Interaction
+// ---------------------------------------------------------------------------
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  const hints = {
+    polygon: 'Click to add vertices. Click the first vertex (or press Enter) to close.',
+    rect: 'Drag to draw a rectangle.',
+    circle: 'Drag from the centre to draw a circle.',
+    edit: 'Drag a vertex to move it.',
+  };
+  $('hint').textContent = hints[t];
+  cv.style.cursor = t === 'edit' ? 'default' : 'crosshair';
+  draw();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+
+function shapeChanged() {
+  solution = null; selectedFam = null;
+  if (status && !status.running) {
+    status = null;
+    $('winner').style.display = 'none';
+    $('results').innerHTML = '<tr><td colspan="3" style="color:var(--muted)">Shape changed. Run again.</td></tr>';
+  }
+  updateStatusText(); draw();
+}
+function closePolygon() {
+  // drop repeated points (e.g. from a double-click) before closing
+  pts = pts.filter((p, i) => { const q = pts[(i + pts.length - 1) % pts.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-9; });
+  if (pts.length >= 3) closed = true;
+  shapeChanged();
+}
+
+function nearestVertex(p, tolPx = 9) {
+  let best = -1, bd = tolPx / view.scale;
+  pts.forEach((q, i) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+cv.addEventListener('mousedown', e => {
+  const p = eventWorld(e);
+  if (e.button === 1 || e.shiftKey) { drag = { pan: true, start: [e.clientX, e.clientY], c: [view.cx, view.cy] }; return; }
+  if (tool === 'edit') { editIdx = nearestVertex(p); return; }
+  if (tool === 'rect' || tool === 'circle') { pts = []; closed = false; drag = snap(p); hover = drag; shapeChanged(); return; }
+  if (tool === 'polygon') {
+    if (closed) { pts = []; closed = false; }
+    const sp = snap(p);
+    if (pts.length >= 3 && nearestVertex(p) === 0) { closePolygon(); return; }
+    pts.push(sp); shapeChanged();
+  }
+});
+cv.addEventListener('mousemove', e => {
+  hover = eventWorld(e);
+  if (drag && drag.pan) {
+    view.cx = drag.c[0] - (e.clientX - drag.start[0]) / view.scale;
+    view.cy = drag.c[1] + (e.clientY - drag.start[1]) / view.scale;
+  } else if (drag && (tool === 'rect' || tool === 'circle')) {
+    hover = snap(hover);
+  } else if (tool === 'edit' && editIdx >= 0) {
+    pts[editIdx] = snap(hover); solution = null;
+  }
+  draw();
+});
+window.addEventListener('mouseup', () => {
+  if (drag && !drag.pan && hover) {
+    const S = tool === 'rect' ? rectPts(drag, hover) : circlePts(drag, hover);
+    if (polyArea(S) > 1e-6) { pts = S; closed = true; }
+    shapeChanged();
+  }
+  drag = null;
+  if (editIdx >= 0) { editIdx = -1; shapeChanged(); }
+});
+cv.addEventListener('dblclick', () => { if (tool === 'polygon' && !closed && pts.length >= 3) closePolygon(); });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const before = eventWorld(e);
+  view.scale = Math.min(800, Math.max(8, view.scale * Math.exp(-e.deltaY * 0.0015)));
+  const after = eventWorld(e);
+  view.cx += before[0] - after[0]; view.cy += before[1] - after[1];
+  draw();
+}, { passive: false });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Enter' && !closed && pts.length >= 3) closePolygon();
+  if (e.key === 'Backspace' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) { undo(); e.preventDefault(); }
+  if (e.key === 'Escape') { if (!closed) { pts = []; shapeChanged(); } }
+});
+function undo() { if (closed) closed = false; else pts.pop(); shapeChanged(); }
+$('undo').onclick = undo;
+$('clear').onclick = () => { pts = []; closed = false; shapeChanged(); };
+$('fit').onclick = () => fitView();
+$('radius').oninput = () => { shapeChanged(); };
+
+function polyArea(P) {
+  let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - p[1] * q[0]; }
+  return a / 2;
+}
+function fitView() {
+  let P = pts.length ? pts : [[0, 0], [4, 3]];
+  if (solution) P = P.concat(solution.centers);
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const pad = radius() * 1.3;
+  const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2;
+  view.scale = Math.min(w / (x1 - x0), h / (y1 - y0));
+  draw();
+}
+
+// ---------------------------------------------------------------------------
+// Families panel
+// ---------------------------------------------------------------------------
+async function loadFamilies() {
+  families = await (await fetch('/api/families')).json();
+  const groups = {};
+  families.forEach(f => (groups[f.group] = groups[f.group] || []).push(f));
+  const root = $('families');
+  root.innerHTML = '';
+  for (const [g, list] of Object.entries(groups)) {
+    const div = document.createElement('div');
+    div.className = 'fam-group';
+    div.innerHTML = `<div class="gh"><span>${g}</span><span class="link">toggle</span></div><div class="fam-list"></div>`;
+    const lst = div.querySelector('.fam-list');
+    for (const f of list) {
+      const l = document.createElement('label');
+      l.title = f.name + '\n' + f.conditions;
+      l.innerHTML = `<input type="checkbox" value="${f.key}" checked><span>${f.short}</span>`;
+      lst.appendChild(l);
+    }
+    div.querySelector('.link').onclick = () => {
+      const boxes = lst.querySelectorAll('input'); const any = [...boxes].some(b => !b.checked);
+      boxes.forEach(b => b.checked = any);
+    };
+    root.appendChild(div);
+  }
+}
+const famByKey = k => families.find(f => f.key === k) || { name: k, short: k, conditions: '' };
+
+// ---------------------------------------------------------------------------
+// Running the search
+// ---------------------------------------------------------------------------
+$('run').onclick = async () => {
+  $('err').textContent = '';
+  if (!closed || pts.length < 3) { $('err').textContent = 'Draw and close a shape first.'; return; }
+  const fams = [...document.querySelectorAll('#families input:checked')].map(b => b.value);
+  if (!fams.length) { $('err').textContent = 'Select at least one tile family.'; return; }
+  const body = {
+    shape: pts, radius: radius(), time_limit: parseFloat($('time').value) || 60,
+    samples_per_family: parseInt($('samples').value) || 4, families: fams,
+  };
+  const res = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await res.json();
+  if (!j.ok) { $('err').textContent = j.error || 'Failed to start.'; return; }
+  selectedFam = null; solution = null;
+  $('run').disabled = true; $('stop').disabled = false;
+  poll();
+};
+$('stop').onclick = () => fetch('/api/stop', { method: 'POST' });
+
+async function poll() {
+  clearTimeout(pollTimer);
+  try { status = await (await fetch('/api/status')).json(); } catch (e) { pollTimer = setTimeout(poll, 1000); return; }
+  render();
+  if (status.running) pollTimer = setTimeout(poll, 500);
+  else { $('run').disabled = false; $('stop').disabled = true; }
+}
+
+function render() {
+  if (!status) return;
+  $('prog').style.width = (100 * (status.progress || 0)).toFixed(1) + '%';
+  if (status.error) $('err').textContent = status.error;
+  const rows = Object.entries(status.results || {}).sort((a, b) => (a[1].count ?? 1e9) - (b[1].count ?? 1e9));
+  const tb = $('results');
+  tb.innerHTML = '';
+  if (!rows.length) tb.innerHTML = '<tr><td colspan="3" style="color:var(--muted)">Preparing tiles…</td></tr>';
+  for (const [k, r] of rows) {
+    const tr = document.createElement('tr');
+    tr.className = 'res' + (k === status.best_family ? ' best' : '') + (k === shownFam() ? ' sel' : '');
+    tr.innerHTML = `<td title="${famByKey(k).conditions}">${famByKey(k).name}</td>
+      <td class="num">${r.count == null ? '–' : r.count}</td><td class="num">${r.tried}</td>`;
+    tr.onclick = () => { selectedFam = k; render(); };
+    tb.appendChild(tr);
+  }
+  const fam = shownFam();
+  const newSol = fam && status.results[fam] && status.results[fam].solution;
+  const changed = JSON.stringify(newSol?.centers) !== JSON.stringify(solution?.centers);
+  solution = newSol || null;
+  if (changed && solution) fitView(); else draw();
+
+  const w = $('winner');
+  if (status.best_family) {
+    const f = famByKey(status.best_family), r = status.results[status.best_family];
+    const ties = rows.filter(([k, x]) => x.count === r.count && k !== status.best_family).map(([k]) => famByKey(k).name);
+    w.style.display = 'block';
+    w.innerHTML = `<div style="display:flex;gap:10px;align-items:center">${r.solution ? tileSvg(r.solution.tile, r.solution.r) : ""}
+      <div><div>${status.running ? 'Best so far' : 'Best tile'}</div>
+      <b>${f.name}: ${r.count} tiles</b></div></div>
+      <div class="desc">${f.conditions}</div>
+      ${ties.length ? `<div class="desc">Same count: ${ties.join(', ')}</div>` : ''}
+      ${r.count <= status.lower_bound ? '<div class="desc" style="color:var(--good)">Matches the area lower bound, so it is optimal.</div>' : ''}`;
+  } else w.style.display = 'none';
+  updateStatusText();
+}
+function tileSvg(P, R) {
+  if (!P) return '';
+  const pts = P.map(([x, y]) => `${(x / R * 20 + 24).toFixed(2)},${(24 - y / R * 20).toFixed(2)}`).join(" ");
+  return `<svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="#d1495b" stroke-dasharray="3 2"/>
+    <polygon points="${pts}" fill="rgba(242,193,78,.7)" stroke="#b08a2c"/></svg>`;
+}
+function shownFam() { return selectedFam || (status && status.best_family); }
+function updateStatusText() {
+  const t = $('statusText');
+  if (status && (status.running || status.best_family)) {
+    t.textContent = `${status.running ? 'Searching' : 'Done'} · ${status.elapsed.toFixed(0)}s · ` +
+      `shape area ${status.area.toFixed(3)} · lower bound ${status.lower_bound} tiles · ${status.message || ''}`;
+  } else if (closed) {
+    const A = Math.abs(polyArea(pts)), r = radius();
+    t.textContent = `Shape area ${A.toFixed(3)} · lower bound ${Math.max(1, Math.ceil(A / (Math.PI * r * r) - 1e-9))} tiles`;
+  } else t.textContent = 'Draw a shape to begin.';
+}
+
+window.addEventListener('resize', resize);
+setTool('polygon');
+loadFamilies();
+resize();
+fetch('/api/status').then(r => r.json()).then(s => { if (s.running) { $('run').disabled = true; $('stop').disabled = false; poll(); } });
+</script>
+</body>
+</html>

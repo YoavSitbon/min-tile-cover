@@ -1,0 +1,19 @@
+// Example: cover a disk of radius 2 using a square tiling.
+{
+  // Radius r of the "unit disk" attached to every tile.
+  "radius": 1.0,
+
+  // The shape S that must be covered.
+  "shape": {
+    "type": "circle",                           // "polygon" or "circle"
+    "center": [0,0],                            // centre of the circle S
+    "radius": 2.0                               // radius of S (not the tile disk radius)
+  },
+
+  // A single tile; the tiling of the plane is built from it automatically.
+  "tile": {
+    // Vertices of the tile: a 1.2 x 1.2 square.
+    // "reference" is omitted, so each disk is centred at the tile's centroid.
+    "points": [[0,0],[1.2,0],[1.2,1.2],[0,1.2]]
+  }
+}

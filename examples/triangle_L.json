@@ -1,0 +1,19 @@
+// Example: cover an L-shaped region using a triangle tiling.
+{
+  // Radius r of the "unit disk" attached to every tile.
+  "radius": 1.0,
+
+  // The shape S that must be covered.
+  "shape": {
+    "type": "polygon",                          // "polygon" or "circle"
+    // Vertices of S, in order (an L shape, 4 x 4 with a 2.5 x 2.5 corner removed).
+    "points": [[0,0],[4,0],[4,1.5],[1.5,1.5],[1.5,4],[0,4]]
+  },
+
+  // A single tile; the tiling of the plane is built from it automatically.
+  "tile": {
+    // Vertices of the tile: an arbitrary triangle.
+    // "reference" is omitted, so each disk is centred at the tile's centroid.
+    "points": [[1,0],[0.5,0.8660254],[-0.5,0.8660254],[-1,0],[-0.5,-0.8660254],[0.5,-0.8660254]]
+  }
+}

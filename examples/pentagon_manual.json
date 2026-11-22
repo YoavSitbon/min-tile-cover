@@ -1,0 +1,28 @@
+// Example: cover a triangle using a pentagon tiling given by hand.
+// Pentagons cannot be tiled automatically, so the periodic tiling is
+// specified directly in "tiling" instead of "tile".
+{
+  // Radius r of the "unit disk" attached to every tile.
+  "radius": 1.0,
+
+  // The shape S that must be covered.
+  "shape": {
+    "type": "polygon",                          // "polygon" or "circle"
+    "points": [[0,0],[2.5,0],[1.25,2.2]]        // vertices of S, in order
+  },
+
+  // The periodic tiling: one fundamental cell, repeated along the lattice.
+  "tiling": {
+    // Two lattice basis vectors. The cell is copied to every integer
+    // combination n * lattice[0] + m * lattice[1].
+    "lattice": [[1.2, 0.0], [0.6, 3.0]],
+    // Disk centres of the tiles inside one cell (one per tile).
+    "centers": [[0.6, 0.76], [1.2, 2.24]],
+    // Optional, used only for plotting: the tile polygons in one cell,
+    // in the same order as "centers".
+    "tiles": [
+      [[0,0],[1.2,0],[1.2,1.2],[0.6,1.8],[0,1.2]],
+      [[1.8,3.0],[0.6,3.0],[0.6,1.8],[1.2,1.2],[1.8,1.8]]
+    ]
+  }
+}
