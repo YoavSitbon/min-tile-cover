@@ -17,8 +17,16 @@ No convex polygon with 7 or more sides tiles the plane.
 
 For every family this module can
   1. sample random members (polygons satisfying the family's conditions),
-  2. build a periodic tiling of the plane by that polygon, and
-  3. verify the tiling (no overlaps, and the tiles fill the plane).
+  2. build a periodic tiling of the plane by that polygon,
+  3. verify the tiling (no overlaps, and the tiles fill the plane), and
+  4. change a member a little while keeping it in the family (mutate), so
+     the search can optimize the tile shape itself.
+
+Every family except pentagon types 14 and 15 contains infinitely many
+shapes. The three hexagon types are different families, but the regular
+hexagon belongs to all three; so it is used only for type 1, and types 2
+and 3 start from hexagons that belong to that type alone. A shape is never
+used twice, not even by two different families.
 
 Labelling convention
 --------------------
@@ -164,6 +172,25 @@ def solve_polygon(n, constraints, x0) -> np.ndarray | None:
     if not Polygon(P).is_valid:
         return None
     return P
+
+
+def polygon_params(P):
+    """Interior angles (degrees) and side lengths of a convex polygon.
+    angles[i] is the angle at vertex i; sides[i] is the edge from vertex i to i+1
+    (the inverse of polygon_from)."""
+    P = np.asarray(P, float)
+    u = np.roll(P, 1, axis=0) - P
+    v = np.roll(P, -1, axis=0) - P
+    cos = (u * v).sum(1) / (np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1))
+    return np.degrees(np.arccos(np.clip(cos, -1, 1))), np.linalg.norm(v, axis=1)
+
+
+def shape_signature(P) -> np.ndarray:
+    """Similarity-invariant fingerprint of a polygon (for spotting duplicates):
+    sorted centroid distances (scaled to max 1) and sorted angles."""
+    P = normalize(P, 1.0)
+    ang, _ = polygon_params(P)
+    return np.r_[np.sort(np.linalg.norm(P, axis=1)), np.sort(ang) / 180]
 
 
 def normalize(P, r=1.0) -> np.ndarray:
@@ -497,15 +524,26 @@ FAMILIES: dict[str, Family] = {f.key: f for f in [
          ["a - c", "a - e", "A - 150", "B - 60", "C - 135", "D - 105"],   # b = 2a follows
          seeds=[[150, 60, 135, 105, 90, 1.44, .72, 1.39, .72, .72]], rigid=True),
 
+    # The regular hexagon belongs to all three hexagon types, so only type 1
+    # uses it. The other seeds belong to their own type only (checked over
+    # every labelling of the vertices).
     _fam("H1", "Hexagon type 1", "Type 1", "Hexagons",
-         "B + C + D = 360°, a = d (Reinhardt 1918)", 6, ["B + C + D - 360", "a - d"],
-         seeds=[_REG(6)]),
+         "B + C + D = 360°, a = d (Reinhardt 1918). Tiles with half-turns: "
+         "the tile and its half-turn form the period. Includes every centrally "
+         "symmetric hexagon, e.g. the regular one.", 6, ["B + C + D - 360", "a - d"],
+         seeds=[_REG(6), [150, 105, 120, 135, 105, 105, 1.3, .8, 1, 1.3, .8, .8]]),
     _fam("H2", "Hexagon type 2", "Type 2", "Hexagons",
-         "B + C + E = 360°, a = d, c = e (Reinhardt 1918)", 6,
-         ["B + C + E - 360", "a - d", "c - e"], seeds=[_REG(6)]),
+         "B + C + E = 360°, a = d, c = e (Reinhardt 1918). Needs mirrored "
+         "copies of the tile.", 6,
+         ["B + C + E - 360", "a - d", "c - e"],
+         seeds=[[120, 130, 120, 110, 110, 130, 1.1, .9, .8, 1.1, .8, 1.3],
+                [115, 140, 110, 125, 110, 120, 1, 1.2, .8, 1, .8, 1.2]]),
     _fam("H3", "Hexagon type 3", "Type 3", "Hexagons",
-         "B = D = F = 120°, a = b, c = d, e = f (Reinhardt 1918)", 6,
-         ["B - 120", "D - 120", "F - 120", "a - b", "c - d", "e - f"], seeds=[_REG(6)]),
+         "B = D = F = 120°, a = b, c = d, e = f (Reinhardt 1918). Three copies "
+         "turned by 120° around a vertex form the period.", 6,
+         ["B - 120", "D - 120", "F - 120", "a - b", "c - d", "e - f"],
+         seeds=[[110, 120, 130, 120, 120, 120, 1.15, 1.15, .7, .7, 1.15, 1.15],
+                [100, 120, 140, 120, 120, 120, 1, 1, .75, .75, 1.25, 1.25]]),
 ]}
 
 
@@ -523,6 +561,15 @@ class Candidate:
 _LIBRARY: dict[str, list[Candidate]] = {}     # verified unit-radius tiles per family
 _LIBRARY_EXHAUSTED: set[str] = set()
 _LIBRARY_LOCK = threading.Lock()
+_SEEN: list[tuple[str, np.ndarray]] = []      # (family, signature) of every library tile
+
+
+def _duplicate(key: str, sig) -> str | None:
+    """The family that already holds a tile with this signature, or None."""
+    for k, s2 in _SEEN:
+        if len(sig) == len(s2) and np.allclose(sig, s2, atol=2e-4):
+            return k
+    return None
 
 
 def _extend_library(key: str, count: int, rng) -> list[Candidate]:
@@ -531,7 +578,6 @@ def _extend_library(key: str, count: int, rng) -> list[Candidate]:
     lib = _LIBRARY.setdefault(key, [])
     if len(lib) >= count or key in _LIBRARY_EXHAUSTED:
         return lib
-    seen = [np.sort(np.round(np.linalg.norm(c.tile, axis=1), 4)) for c in lib]
     seeds = list(fam.seeds) if not lib else []
     attempts, limit = 0, 6 * (count - len(lib)) + 6
     while len(lib) < count and attempts < limit:
@@ -541,16 +587,17 @@ def _extend_library(key: str, count: int, rng) -> list[Candidate]:
         if P is None:
             continue
         P = normalize(P, 1.0)
-        sig = np.sort(np.round(np.linalg.norm(P, axis=1), 4))
-        if any(np.allclose(sig, s2) for s2 in seen):     # duplicate shape
-            if fam.rigid:
+        sig = shape_signature(P)
+        owner = _duplicate(key, sig)
+        if owner is not None:                             # this shape is already used
+            if fam.rigid and owner == key:
                 _LIBRARY_EXHAUSTED.add(key)               # only one shape exists
                 break
             continue
         T = fam.tiling(P)
         if T is None:
             continue
-        seen.append(sig)
+        _SEEN.append((key, sig))
         lib.append(Candidate(key, P, T))
     if fam.rigid and lib:
         _LIBRARY_EXHAUSTED.add(key)
@@ -573,6 +620,53 @@ def candidates(key: str, count: int, r: float, rng=None) -> list[Candidate]:
     with _LIBRARY_LOCK:
         lib = _extend_library(key, count, rng if rng is not None else np.random.default_rng(len(key)))
         return [_scaled(c, r) for c in lib[:count]]
+
+
+def mutate(c: Candidate, r: float, rng, step: float = 1.0) -> Candidate | None:
+    """
+    A slightly changed tile of the same family as candidate c (scaled to r),
+    with its verified tiling, or None (rigid family, or no valid change found).
+    The angles and sides are perturbed (by about 8 degrees and 12 % times
+    `step`), and the result is projected back onto the family's conditions.
+    """
+    fam = FAMILIES[c.family]
+    if fam.rigid:
+        return None
+    n = fam.n
+    unit = np.asarray(c.tile, float) / r
+    ang, sides = polygon_params(unit)
+    for _ in range(8):
+        x0 = np.r_[ang + rng.normal(0, 8 * step, n), sides * np.exp(rng.normal(0, .12 * step, n))]
+        x0[:n] = np.clip(x0[:n], 15, 165)
+        x0[:n] *= (n - 2) * 180 / x0[:n].sum()
+        x0[n:] *= n / x0[n:].sum()
+        P = solve_polygon(n, fam.constraints, x0)
+        if P is None:
+            continue
+        P = normalize(P, 1.0)
+        if np.allclose(shape_signature(P), shape_signature(unit), atol=1e-3):
+            continue                                      # (almost) no change
+        T = fam.tiling(P)                                 # verified, or None
+        if T is None:
+            continue
+        return _scaled(Candidate(c.family, P, T), r)
+    return None
+
+
+_PREVIEW: dict[str, list] = {}
+
+
+def preview(key: str) -> list:
+    """A typical tile of the family (unit circumradius), for pictures in the UI.
+    The first library tile if it has been built, else the first seed shape."""
+    if key in _LIBRARY and _LIBRARY[key]:
+        return np.round(_LIBRARY[key][0].tile, 4).tolist()
+    if key not in _PREVIEW:
+        fam = FAMILIES[key]
+        rng = np.random.default_rng(1)
+        P = fam.sample(rng, fam.seeds[0] if fam.seeds else None)
+        _PREVIEW[key] = [] if P is None else np.round(normalize(P, 1.0), 4).tolist()
+    return _PREVIEW[key]
 
 
 def warm_up(count: int = 4):

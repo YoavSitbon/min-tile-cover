@@ -1,0 +1,52 @@
+<div id="family-atlas">
+<h2>Optimal tiles as the target grows</h2>
+<div class="viz-controls"><label>Growth family <select class="form-select"><option>Expanding filled region</option><option>Fixed-width straight strip</option></select></label>
+<label>Growth step <input type="range" min="4" max="16" value="8"> <output>8</output></label>
+<label><input type="checkbox"> Show covering disks</label></div>
+<h3>Entire region to cover</h3>
+<svg data-target role="img" aria-label="One closed, filled target region." style="display:block;width:100%;max-height:310px"></svg>
+<h3 data-caption>Same target on the tiled plane</h3>
+<div>Filled region = target · Thin lines = tile edges · Dashed circles = selected disks</div>
+<svg data-plane role="img" aria-label="Full target with surrounding tiles and selected covering disks" style="display:block;width:100%;max-height:520px"></svg>
+<p aria-live="polite"></p>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('family-atlas'), select=root.querySelector('select'), slider=root.querySelector('[type=range]'), toggle=root.querySelector('[type=checkbox]'), svg=root.querySelector('[data-plane]'), silhouette=root.querySelector('[data-target]');
+const ink='var(--foreground,#233432)', seam='var(--muted-foreground,#71807e)', fill='var(--viz-series-1,#278479)';
+function render(){
+ const k=select.selectedIndex,n=Number(slider.value),h=.5,w=Math.sqrt(4-h*h),L=n*w;
+ const W=k===0?2*n:L,H=k===0?n:h;
+ const rect=(x,y,a,b)=>'<rect x="'+x+'" y="'+y+'" width="'+a+'" height="'+b+'"/>';
+ let shape='',tiles='',disks='';
+ const circle=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+ function disk(x,y){disks+=circle(x,y,1);}
+ if(k===0){
+   shape=rect(0,0,W,H);
+   for(let i=-3;i<=(W+3)/1.5;i++)for(let j=-4;j<(H+5)/Math.sqrt(3)+2;j++){
+     const x=i*1.5,y=(j+(i%2)*.5)*Math.sqrt(3);
+     const pts=Array.from({length:6},(_,m)=>[x+Math.cos(m*Math.PI/3),y+Math.sin(m*Math.PI/3)].join(','));
+     tiles+='<polygon points="'+pts.join(' ')+'"/>';
+     if(x>=-1&&x<=W+1&&y>=-1&&y<=H+1)disk(x,y);
+   }
+ }else{
+   for(let i=-2;i<=n+1;i++)for(let j=-4;j<=Math.ceil(H/h)+3;j++){
+     const x=i*w,y=j*h;
+     tiles+=rect(x,y,w,h);
+     if(j===0&&i>=0&&i<n)disk(x+w/2,y+h/2);
+   }
+   shape=rect(0,0,L,h);
+ }
+ const view=pad=>[-pad,-pad,W+2*pad,H+2*pad].join(' ');
+ silhouette.setAttribute('viewBox',view(.25));svg.setAttribute('viewBox',view(1.5));
+ silhouette.innerHTML='<g fill="'+fill+'">'+shape+'</g>';
+ svg.innerHTML='<g fill="none" stroke="'+seam+'" stroke-width=".026">'+tiles+'</g><g fill="'+fill+'" opacity=".65">'+shape+'</g>'+(toggle.checked?'<g fill="none" stroke="'+ink+'" stroke-dasharray=".11 .06" stroke-width=".035">'+disks+'</g>':'');
+ root.querySelector('output').textContent=n;
+ root.querySelector('p').textContent=[
+ 'Regular hexagon · optimal leading count per unit area: 0.3849. Both dimensions grow; boundary effects become negligible.',
+ 'Rectangle · exactly '+n+' disks. Length grows; width stays 0.5. Regular hexagons need more disks per unit length.',
+ ][k];
+}
+select.onchange=toggle.onchange=slider.oninput=render;render();
+})();
+</script>

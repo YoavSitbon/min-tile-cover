@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tile explorer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 15px/1.45 "Instrument Sans", "Segoe UI", sans-serif;
+      color: #162e29;
+      background: #f3f2eb;
+      --muted: #4e655f;
+      --line: #d9e1d8;
+      --panel: #fcfdf9;
+      --accent: #18695b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1460px; margin: auto; padding: 40px clamp(16px, 4vw, 62px) 30px; }
+    header { margin-bottom: 26px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2.35rem, 5vw, 4.55rem); line-height: 1; letter-spacing: -.065em; font-weight: 650; }
+    header p { margin-top: 12px; color: var(--muted); font-size: 1.05rem; }
+    h2 { font-size: 1.12rem; letter-spacing: -.02em; }
+    .workspace { display: grid; grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); min-width: 0; }
+    .controls { padding: 18px; }
+    .controls h2 { margin-bottom: 14px; }
+    label, .control label { font-weight: 600; }
+    select, input { font: inherit; accent-color: var(--accent); }
+    select { border: 1px solid #bccbc3; background: white; color: inherit; padding: 8px 10px; border-radius: 7px; min-height: 40px; }
+    #family { display: block; width: 100%; }
+    :focus-visible { outline: 2px solid #167869; outline-offset: 3px; }
+    .specimen { display: block; background: #153e36; width: 100%; height: 174px; margin: 14px 0 0; border-radius: 9px; }
+    .measurements { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 16px; padding: 10px 0; border-bottom: 1px solid var(--line); gap: 8px; }
+    dt { font-size: .82rem; color: var(--muted); }
+    dd { margin: 1px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .control { display: grid; gap: 4px; min-width: 0; }
+    .control-top { display: flex; gap: 7px; justify-content: space-between; align-items: baseline; }
+    .control input { width: 100%; margin: 0; min-height: 24px; cursor: pointer; }
+    output { font-size: .84rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sliders { display: grid; align-content: start; gap: 10px; }
+    .hint { color: var(--muted); font-size: .87rem; }
+    #family-note { margin-top: 10px; }
+    .controls details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 11px; min-width: 0; }
+    .controls summary { cursor: pointer; font-weight: 650; }
+    .preset-body { display: grid; gap: 10px; margin-top: 11px; }
+    .preset-fields { display: flex; gap: 6px; min-width: 0; }
+    .preset-fields input, .preset-fields select { flex: 1; min-width: 0; width: 100%; }
+    .preset-fields input { padding: 8px 10px; border: 1px solid #bccbc3; border-radius: 7px; }
+    .controls button { font: inherit; font-weight: 600; border: 1px solid #bccbc3; border-radius: 7px; background: var(--panel); color: inherit; padding: 5px 8px; cursor: pointer; }
+    .controls button[type="submit"] { background: var(--accent); color: white; border-color: var(--accent); }
+    .controls button:disabled, .control input:disabled { opacity: .48; cursor: default; }
+    #preset-status:empty, #geometry-status:empty { display: none; }
+    .geometry-body { display: grid; gap: 9px; margin-top: 10px; }
+    .geometry-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+    .geometry-fields h3 { grid-column: auto; margin: 0; font-size: .87rem; }
+    .geometry-field { display: grid; grid-template-columns: 1.35rem minmax(0, 1fr) auto; gap: 3px; align-items: center; }
+    .geometry-field input[type="number"] { width: 100%; min-width: 0; color: inherit; padding: 5px; border: 1px solid #bccbc3; border-radius: 5px; background: white; }
+    .geometry-field input[readonly] { color: var(--muted); background: #eef2ec; }
+    .geometry-field input[type="checkbox"] { margin: 0 0 0 2px; }
+    .geometry-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .plot-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 14px 17px; }
+    .plot-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 17px; font-size: .87rem; }
+    .plot-options label { display: flex; gap: 6px; align-items: center; }
+    .plot-options input[type="range"] { width: 78px; }
+    .plot-options select { min-height: 34px; padding: 5px 8px; }
+    #pick-help { flex-basis: 100%; }
+    .plane-wrap { position: relative; }
+    .plane { display: block; width: 100%; height: clamp(390px, 57vh, 660px); background: #e4eee5; }
+    .plane { cursor: crosshair; }
+    .plane:focus-visible { outline-offset: -3px; }
+    .plane-notice { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 30px); padding: 11px 14px; border-radius: 8px; background: var(--panel); text-align: center; }
+    .view-scale { position: absolute; bottom: 13px; left: 15px; padding: 5px 8px; border-radius: 5px; color: #243f36; background: #fcfdf9; font-size: .72rem; text-align: center; pointer-events: none; }
+    .view-scale span { display: block; min-width: 8px; height: 5px; margin: 0 auto 1px; border: solid currentColor; border-width: 0 1px 1px; }
+    .target { border-top: 1px solid var(--line); padding: 15px 17px 16px; }
+    .target-controls { display: grid; grid-template-columns: minmax(120px, 1fr) repeat(2, minmax(85px, 1fr)); gap: 12px 18px; align-items: end; }
+    .target-select { display: grid; gap: 5px; }
+    .target p { margin-top: 9px; }
+    .placement { margin-top: 12px; }
+    .placement summary { cursor: pointer; font-weight: 600; }
+    .placement-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin-top: 7px; }
+    #target-count { color: #794021; font-weight: 650; }
+    [hidden] { display: none !important; }
+    @media (max-width: 800px) {
+      main { padding-top: 25px; }
+      .workspace { grid-template-columns: 1fr; }
+      .controls { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+      .controls h2, #family, #family-note, .controls details { grid-column: 1 / -1; }
+      .specimen { grid-column: 1; height: 145px; }
+      .measurements { grid-column: 1; margin-bottom: 0; align-self: end; border: 0; }
+      .sliders { grid-column: 2; grid-row: 3 / span 2; margin-top: 13px; }
+    }
+    @media (max-width: 420px) {
+      .controls { column-gap: 12px; }
+      .measurements { grid-template-columns: 1fr; }
+      .specimen { height: 135px; }
+      .plane { height: 340px; }
+      .target-controls { grid-template-columns: 1fr 1fr; }
+      .target-select { grid-column: 1 / -1; }
+    }
+  </style>
+  <script defer src="tile-explorer-patterns.js"></script>
+  <script defer src="tile-explorer-geometry.js"></script>
+  <script defer src="tile-explorer.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Tile explorer</h1>
+      <p>Change the shape of a tile and see how its copies fill the plane.</p>
+    </header>
+    <div class="workspace">
+      <section class="panel controls" aria-labelledby="family-label">
+        <h2><label for="family" id="family-label">Tile family</label></h2>
+        <select id="family">
+          <optgroup label="Triangles and quadrilaterals">
+            <option value="TRI">Triangle</option>
+            <option value="RECT">Rectangle</option>
+            <option value="QUAD">Convex quadrilateral</option>
+          </optgroup>
+          <optgroup label="Pentagons">
+            <option value="P1" selected>Pentagon · Type 1</option>
+            <option value="P2">Pentagon · Type 2</option>
+            <option value="P3">Pentagon · Type 3</option>
+            <option value="P4">Pentagon · Type 4 (includes Cairo)</option>
+            <option value="P5">Pentagon · Type 5</option>
+            <option value="P6">Pentagon · Type 6</option>
+            <option value="P7">Pentagon · Type 7</option>
+            <option value="P8">Pentagon · Type 8</option>
+            <option value="P9">Pentagon · Type 9</option>
+            <option value="P10">Pentagon · Type 10</option>
+            <option value="P11">Pentagon · Type 11</option>
+            <option value="P12">Pentagon · Type 12</option>
+            <option value="P13">Pentagon · Type 13</option>
+            <option value="P14">Pentagon · Type 14</option>
+            <option value="P15">Pentagon · Type 15</option>
+          </optgroup>
+          <optgroup label="Hexagons">
+            <option value="H1">Hexagon · Type 1 (includes regular)</option>
+            <option value="H2">Hexagon · Type 2</option>
+            <option value="H3">Hexagon · Type 3</option>
+          </optgroup>
+        </select>
+        <canvas class="specimen" id="specimen" role="img" aria-label="Single tile and its smallest enclosing circle"></canvas>
+        <dl class="measurements">
+          <div><dt>Tile area</dt><dd id="area"></dd></div>
+          <div><dt>Disk area used</dt><dd id="efficiency"></dd></div>
+        </dl>
+        <div class="sliders" id="sliders"></div>
+        <p class="hint" id="family-note"></p>
+        <details id="geometry">
+          <summary>Angles and side lengths</summary>
+          <form class="geometry-body" id="geometry-form">
+            <p class="hint" id="geometry-help"></p>
+            <div class="geometry-fields" id="geometry-fields"></div>
+            <div class="geometry-actions">
+              <button type="submit" id="geometry-apply">Apply</button>
+              <button type="button" id="geometry-reset">Reset geometry</button>
+            </div>
+            <p class="hint" id="geometry-status" role="status"></p>
+          </form>
+        </details>
+        <details class="presets" id="presets">
+          <summary>Workspace presets</summary>
+          <div class="preset-body">
+            <form class="preset-fields" id="preset-form">
+              <input type="text" id="preset-name" placeholder="Preset name" aria-label="Preset name" maxlength="60" required>
+              <button type="submit" id="preset-save">Save</button>
+            </form>
+            <div class="preset-fields">
+              <select id="preset-list" aria-label="Saved workspace presets"><option value="">No saved presets</option></select>
+              <button type="button" id="preset-load" disabled>Load</button>
+              <button type="button" id="preset-delete" disabled>Delete</button>
+            </div>
+            <p class="hint" id="preset-status" role="status"></p>
+          </div>
+        </details>
+      </section>
+      <section class="panel" aria-labelledby="plane-label">
+        <div class="plot-header">
+          <h2 id="plane-label">Tiled plane</h2>
+          <div class="plot-options">
+            <label for="disks">Covering disks
+              <select id="disks">
+                <option value="none">None</option>
+                <option value="all">All tiles</option>
+                <option value="pick" selected>Pick tiles</option>
+              </select>
+            </label>
+            <label for="zoom">Zoom <input type="range" id="zoom" min="0.65" max="2.4" step="0.05" value="1"></label>
+          </div>
+          <p class="hint" id="pick-help">Click or tap tiles to toggle their disks. With the plane focused, use the arrow keys to add tiles, Space to toggle the current tile, or Esc to clear all picks.</p>
+        </div>
+        <div class="plane-wrap">
+          <canvas class="plane" id="plane" tabindex="0" role="group" aria-label="Interactive tiled plane" aria-describedby="pick-help"></canvas>
+          <p class="plane-notice hint" id="plane-notice" role="status" hidden>This view contains too many tiles to draw. Zoom in, increase the disk radius, or shrink the target.</p>
+          <div class="view-scale" aria-hidden="true"><span id="scale-bar"></span><small id="scale-label">2 units</small></div>
+        </div>
+        <div class="target">
+          <div class="target-controls">
+            <div class="target-select">
+              <label for="target">Filled target</label>
+              <select id="target">
+                <option value="none">None</option>
+                <option value="rect" selected>Rectangle</option>
+                <option value="ellipse">Ellipse</option>
+                <option value="strip">Curved strip</option>
+                <option value="ring">Ring (annulus)</option>
+              </select>
+            </div>
+            <div class="control" id="width-control">
+              <div class="control-top"><label for="width">Width</label><output for="width" id="width-value"></output></div>
+              <input type="range" id="width" min="2" max="26" step="0.25" value="12">
+            </div>
+            <div class="control" id="height-control">
+              <div class="control-top"><label for="height">Height</label><output for="height" id="height-value"></output></div>
+              <input type="range" id="height" min="0.5" max="16" step="0.25" value="6">
+            </div>
+            <div class="control" id="ring-radius-control" hidden>
+              <div class="control-top"><label for="ring-radius">Outer radius</label><output for="ring-radius" id="ring-radius-value"></output></div>
+              <input type="range" id="ring-radius" min="0.25" max="13" step="0.01" value="7">
+            </div>
+            <div class="control" id="ring-band-control" hidden>
+              <div class="control-top"><label for="ring-band">Band thickness</label><output for="ring-band" id="ring-band-value"></output></div>
+              <input type="range" id="ring-band" min="0.05" max="0.95" step="0.05" value="0.6" aria-describedby="ring-note">
+            </div>
+          </div>
+          <p class="hint" id="ring-note" hidden><span id="ring-inner-value"></span> The band stays thinner than the disk radius.</p>
+          <p class="hint" id="target-note"><span id="target-count"></span> highlighted at this placement. Their disks cover the target. The minimum disk count may be lower.</p>
+          <details class="placement" id="placement">
+            <summary>Tiling offset</summary>
+            <div class="placement-controls">
+              <div class="control">
+                <div class="control-top"><label for="offset-a">First direction</label><output for="offset-a" id="offset-a-value"></output></div>
+                <input type="range" id="offset-a" min="0" max="1" step="0.01" value="0">
+              </div>
+              <div class="control">
+                <div class="control-top"><label for="offset-b">Second direction</label><output for="offset-b" id="offset-b-value"></output></div>
+                <input type="range" id="offset-b" min="0" max="1" step="0.01" value="0">
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
