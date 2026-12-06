@@ -74,24 +74,28 @@ function freePolygonCell(tile) {
 }
 
 function startingCell(family, options) {
-  let cell;
   if (family === "TRI") {
-    cell = freePolygonCell([[0, 0], [2, 0], [options.apex, -options.rise]]);
-  } else if (family === "RECT") {
-    const w = options.stretch;
-    cell = { basis: [[w, 0], [0, 1]], tiles: [[[0, 0], [w, 0], [w, 1], [0, 1]]] };
-  } else if (family === "QUAD") {
-    cell = freePolygonCell([[0, 0], [2, 0], [2 + options.right, -1.4], [options.left, -options.rise]]);
-  } else {
-    cell = tileExplorerPatterns[family][options.variant ?? 0];
+    return freePolygonCell([[0, 0], [2, 0], [options.apex, -options.rise]]);
   }
+  if (family === "RECT") {
+    const w = options.stretch;
+    return { basis: [[w, 0], [0, 1]], tiles: [[[0, 0], [w, 0], [w, 1], [0, 1]]] };
+  }
+  if (family === "QUAD") {
+    return freePolygonCell([[0, 0], [2, 0], [2 + options.right, -1.4], [options.left, -options.rise]]);
+  }
+  return tileExplorerPatterns[family][options.variant ?? 0];
+}
 
-  // A common affine edit preserves congruence for cells whose copies differ
-  // only by translations and half-turns, such as the P1 and H1 recipes.
-  const affine = family === "P1" || family === "H1"
-    ? ([x, y]) => [x * options.stretch + y * options.slant, y]
-    : point => point;
-  return { basis: cell.basis.map(affine), tiles: cell.tiles.map(tile => tile.map(affine)) };
+// A common affine edit preserves congruence for copies related by half-turns.
+const affineFamilies = new Set(["TRI", "QUAD", "P1", "H1"]);
+
+function deformCell(cell, family, { stretch, slant }, inverse = false) {
+  if (!affineFamilies.has(family) || (stretch === 1 && slant === 0)) return cell;
+  const transform = inverse
+    ? ([x, y]) => [(x - y * slant) / stretch, y]
+    : ([x, y]) => [x * stretch + y * slant, y];
+  return { basis: cell.basis.map(transform), tiles: cell.tiles.map(tile => tile.map(transform)) };
 }
 
 function patternKey(family = ui.family.value, options = configurations.get(family)) {
@@ -99,7 +103,8 @@ function patternKey(family = ui.family.value, options = configurations.get(famil
 }
 
 function currentCell(family, options) {
-  return editedCells.get(patternKey(family, options)) ?? startingCell(family, options);
+  const base = editedCells.get(patternKey(family, options)) ?? startingCell(family, options);
+  return deformCell(base, family, options);
 }
 
 function makeCell(family, options) {
@@ -134,10 +139,10 @@ function controlsFor(family) {
     controls.push(["right", "Top right offset", -.5, .5, .05, .3]);
     controls.push(["rise", "Top left height", .85, 1.95, .05, 1.15]);
   }
-  if (family === "RECT" || family === "P1" || family === "H1") {
+  if (family === "RECT" || affineFamilies.has(family)) {
     controls.push(["stretch", family === "RECT" ? "Width / height" : "Horizontal stretch", .45, 3, .05, family === "RECT" ? 1.7 : 1, value => `${compact.format(value)}×`]);
   }
-  if (family === "P1" || family === "H1") controls.push(["slant", "Shear", -.6, .6, .05, 0]);
+  if (affineFamilies.has(family)) controls.push(["slant", "Shear", -.6, .6, .05, 0]);
   controls.push(["radius", "Disk radius", .65, 2, .05, 1]);
   controls.push(["rotation", "Rotation", -180, 180, 1, 0, value => `${value}°`]);
   return controls;
@@ -190,11 +195,15 @@ function buildGeometryControls() {
   const family = ui.family.value;
   const options = configurations.get(family);
   const custom = editedCells.has(patternKey(family, options));
+  const lockedControls = new Set(controlsFor(family).map(([id]) => id).filter(id =>
+    custom && isBasicShapeControl(id) &&
+    !(affineFamilies.has(family) && (id === "stretch" || id === "slant"))
+  ));
   const pins = pinsByPattern.get(patternKey(family, options)) ?? new Set();
   const rigid = rigidFamily(family);
   const fields = ui["geometry-fields"];
   for (const input of ui.sliders.querySelectorAll("input")) {
-    input.disabled = custom && isBasicShapeControl(input.id.slice(5));
+    input.disabled = lockedControls.has(input.id.slice(5));
   }
   ui["geometry-reset"].disabled = !custom;
   ui["geometry-apply"].disabled = rigid;
@@ -202,8 +211,7 @@ function buildGeometryControls() {
   ui["geometry-help"].textContent = rigid
     ? "This family has one shape. You can change its disk radius and rotation above."
     : "Edit one or more values and check the boxes for values you want to keep fixed. Side lengths are relative to the mean side length." +
-      (custom && controlsFor(family).some(([id]) => isBasicShapeControl(id))
-        ? " Reset geometry to use the quick shape sliders again." : "");
+      (lockedControls.size ? " Reset geometry to re-enable the shape sliders that are disabled." : "");
   fields.replaceChildren();
   for (const heading of ["Angle (°)", "Side length"]) {
     const title = document.createElement("h3");
@@ -280,7 +288,7 @@ ui["geometry-form"].addEventListener("submit", event => {
     ui["geometry-status"].textContent = "No valid tiling found for those values. Try a smaller change or edit fewer values together.";
     return;
   }
-  editedCells.set(patternKey(family, options), cell);
+  editedCells.set(patternKey(family, options), deformCell(cell, family, options, true));
   buildGeometryControls();
   ui["geometry-status"].textContent = "Geometry updated.";
   workspaceChanged();
@@ -317,6 +325,29 @@ const squareRingColumns = [
   [-3, -2, -1, 0, 1, 2], [-4, -3, 2, 3], [-5, -4, 3, 4], [-5, 4], [-5, 4],
   [-5, 4], [-5, 4], [-5, -4, 3, 4], [-4, -3, 2, 3], [-3, -2, -1, 0, 1, 2],
 ];
+
+function pentagonChainExample(a, b, tip, ids, zoom, offsetB) {
+  // The cell contains a house pentagon and its half-turn across the base.
+  // The next row is staggered by half a house width.
+  return {
+    family: "P1",
+    configurations: { P1: { radius: 1, rotation: 180 } },
+    view: { target: "none", disks: "pick", zoom, "offset-b": offsetB },
+    geometry: {
+      "P1:0": {
+        tile: [[-a, b], [-a, -b], [a, -b], [a, b], [0, tip]],
+        basis: [[2 * a, 0], [a, 3 * b + tip]],
+      },
+    },
+    picks: { "P1:0": { ids } },
+    presetsOpen: true,
+  };
+}
+
+const zigzagChainIds = Array.from({ length: 8 }, (_, index) => index - 4)
+  .flatMap(column => [`${column},-1,0`, `${column},0,1`])
+  .concat("4,-1,0");
+
 const examples = new Map([
   ["example:ring-squares", {
     name: "Ring · 36 squares",
@@ -326,6 +357,15 @@ const examples = new Map([
   ["example:ring-rectangles", {
     name: "Small ring · 2 rectangles (optimal)",
     workspace: ringExample(2, "0.88", "0.25", "0", "0.5", "2.4", ["0,-1,0", "0,0,0"]),
+  }],
+  ["example:pentagon-straight-chain", {
+    name: "Type 1 pentagon · Straight chain",
+    workspace: pentagonChainExample(Math.sqrt(15) / 4, .25, .75,
+      ["-2,0,0", "-1,0,0", "0,0,0", "1,0,0", "2,0,0"], "2", "0"),
+  }],
+  ["example:pentagon-zigzag-chain", {
+    name: "Type 1 pentagon · Zigzag chain",
+    workspace: pentagonChainExample(.1, Math.sqrt(.99), 1, zigzagChainIds, "2.4", "0.75"),
   }],
 ]);
 
@@ -346,7 +386,12 @@ function captureWorkspace() {
     picks: Object.fromEntries([...picksByPattern].map(([key, { ids, current }]) => [
       key, { ids: [...ids], current },
     ])),
-    geometry: Object.fromEntries([...editedCells].map(([key, { tiles, basis }]) => [key, { tile: tiles[0], basis }])),
+    // Workspace records store the visible geometry with the sliders applied.
+    geometry: Object.fromEntries([...editedCells].map(([key, base]) => {
+      const family = key.split(":")[0];
+      const { tiles, basis } = deformCell(base, family, configurations.get(family));
+      return [key, { tile: tiles[0], basis }];
+    })),
     pins: Object.fromEntries([...pinsByPattern].map(([key, pins]) => [key, [...pins]])),
     geometryOpen: ui.geometry.open,
     presetsOpen: ui.presets.open,
@@ -381,7 +426,7 @@ function restoreWorkspace(workspace) {
     const cell = familyAssemblies[family]
       ? { tiles: assembleFamilyTile(family, tile), basis }
       : assembleEditedCell(family, tile, seed);
-    if (validPeriodicCell(cell)) editedCells.set(key, cell);
+    if (validPeriodicCell(cell)) editedCells.set(key, deformCell(cell, family, settings, true));
   }
   picksByPattern.clear();
   const isTileId = id => typeof id === "string" && /^-?\d+,-?\d+,\d+$/.test(id);
