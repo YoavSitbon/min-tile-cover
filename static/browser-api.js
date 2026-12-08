@@ -8,7 +8,7 @@
     worker = new Worker(new URL('browser-worker.js', location.href));
     ready = new Promise((resolve,reject) => {
       worker.onmessage = ({data:m}) => {
-        if (m.type === 'ready') { families=m.families; resolve(); }
+        if (m.type === 'ready') { families=m.families; resolve(); const el=document.getElementById('err');if(el && el.textContent==='Loading Python solver…')el.textContent=''; }
         if (m.type === 'state') state=m.state;
         if (m.type === 'response') { const p=requests.get(m.id); if(p){requests.delete(m.id);p.resolve(m.value);} }
         if (m.type === 'fatal') fail(m.error);
@@ -19,6 +19,7 @@
     ready.catch(()=>{});
   }
   launch();
+  document.addEventListener('DOMContentLoaded',()=>{if(!families){const el=document.getElementById('err');if(el&&!el.textContent)el.textContent='Loading Python solver…';}});
   const response = value => new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
   window.fetch = async (url,opts={}) => {
     if(typeof url!=='string'||!url.startsWith('/api/'))return realFetch(url,opts);
