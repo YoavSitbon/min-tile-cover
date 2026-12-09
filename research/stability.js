@@ -68,9 +68,5 @@ function sharp(){
 }
 for(const [ids,fn] of [[['hdScale','hdShift','hdAngle'],hd],[['theta'],sine],[['angular','radial'],deficit],[['epsilon'],envelope],[['sharpT'],sharp]]){for(let id of ids)$(id).addEventListener('input',fn);fn();}
 $('resetDeficit').addEventListener('click',()=>{$('angular').value=0;$('radial').value=0;deficit();});
-let localUrl=null;
-function showPdf(url,name){$('pdfOpen').href=url;$('pdfOpen').hidden=false;$('pdfDownload').href=url;$('pdfDownload').download=name;$('pdfDownload').hidden=false;$('pdfFrame').src=url+'#view=FitH';$('pdfFrame').hidden=false;put('pdfStatus','המסמך זמין לקריאה ולהורדה.');}
-$('pdfLocal').addEventListener('change',()=>{let f=$('pdfLocal').files[0];if(!f)return;if(localUrl)URL.revokeObjectURL(localUrl);localUrl=URL.createObjectURL(f);showPdf(localUrl,f.name);});
-const pdfUrl=new URL('direction1.pdf',location.href).href;
-fetch(pdfUrl,{method:'HEAD'}).then(r=>{if(!r.ok||!(r.headers.get('content-type')||'').includes('pdf'))throw Error('PDF unavailable');if(!localUrl)showPdf(pdfUrl,'direction1.pdf');}).catch(()=>{if(!localUrl)put('pdfStatus','המסמך המקורי עדיין לא זמין באתר. אפשר לבחור אותו מהמכשיר לקריאה, או לשמור את ההסבר בעמוד כ־PDF.');});
+
 })();
