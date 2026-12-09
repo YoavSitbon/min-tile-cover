@@ -28,10 +28,10 @@ function label(x,y,t,anchor='middle',size=12){return '<text x="'+x+'" y="'+y+'" 
 function unit(cx=220,cy=153,s=110){return circle(cx,cy,s,'none','#9eafaa',1.2)+circle(cx,cy,2.5,'#52696c')+label(cx+10,cy+15,'O','start');}
 function path(P,col,w=2.6){return '<polyline points="'+P.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round"/>';}
 function hd(){
- const s=v('hdScale'),shift=(1-s)*v('hdShift'),H=hex(),P=hex(s,Math.PI/6*v('hdShift'),shift),PH=directed(P,H),HP=directed(H,P),cx=210,cy=145,scale=112;
+ const s=v('hdScale'),shift=(1-s)*v('hdShift'),H=hex(),P=hex(s,v('hdAngle')*Math.PI/180,shift),PH=directed(P,H),HP=directed(H,P),cx=210,cy=145,scale=112;
  let z=unit(cx,cy,scale)+poly(H,'#356bc811','#356bc8',2,cx,cy,scale)+poly(P,'#c8792633','#c87926',2.4,cx,cy,scale);
  for(const [w,col] of [[PH,'#c87926'],[HP,'#356bc8']])if(w.d>1e-10){let [x,y]=screen(w.from,cx,cy,scale),[X,Y]=screen(w.to,cx,cy,scale);z+=line(x,y,X,Y,col,4)+circle(x,y,4,col)+circle(X,Y,3,'white',col,2);}
- $('hdSvg').innerHTML=z;put('hdScaleValue',fmt(s,2));put('hdShiftValue',fmt(shift,3));put('hdPH',fmt(PH.d));put('hdHP',fmt(HP.d));put('hdMax',fmt(Math.max(PH.d,HP.d)));
+ $('hdSvg').innerHTML=z;put('hdAngleValue',v('hdAngle')+'°');put('hdScaleValue',fmt(s,2));put('hdShiftValue',fmt(shift,3));put('hdPH',fmt(PH.d));put('hdHP',fmt(HP.d));put('hdMax',fmt(Math.max(PH.d,HP.d)));
 }
 function sine(){
  const d=v('theta'),t=d*Math.PI/180,T=x=>Math.sin(a)+Math.cos(a)*(x-a),X=x=>48+365*x/Math.PI,Y=y=>218-93*y;
@@ -66,7 +66,7 @@ function sharp(){
  z+=path(ts.map(q=>[X(q),Y(ang(q))]),'#356bc8')+path(ts.map(q=>[X(q),Y(rad(q))]),'#c87926')+line(X(t),38,X(t),263,'#52696c',1.3,'4 4')+circle(X(t),Y(ang(t)),4,'#356bc8')+circle(X(t),Y(rad(t)),4,'#c87926');
  $('sharpSvg').innerHTML=z;for(let [id,n] of Object.entries({sharpTValue:t,sharpAng:ang(t),sharpRad:rad(t),sharpSlopeA:ang(t)/(t*t),sharpSlopeR:rad(t)/t}))put(id,fmt(n));
 }
-for(const [ids,fn] of [[['hdScale','hdShift'],hd],[['theta'],sine],[['angular','radial'],deficit],[['epsilon'],envelope],[['sharpT'],sharp]]){for(let id of ids)$(id).addEventListener('input',fn);fn();}
+for(const [ids,fn] of [[['hdScale','hdShift','hdAngle'],hd],[['theta'],sine],[['angular','radial'],deficit],[['epsilon'],envelope],[['sharpT'],sharp]]){for(let id of ids)$(id).addEventListener('input',fn);fn();}
 $('resetDeficit').addEventListener('click',()=>{$('angular').value=0;$('radial').value=0;deficit();});
 let localUrl=null;
 function showPdf(url,name){$('pdfOpen').href=url;$('pdfOpen').hidden=false;$('pdfDownload').href=url;$('pdfDownload').download=name;$('pdfDownload').hidden=false;$('pdfFrame').src=url+'#view=FitH';$('pdfFrame').hidden=false;put('pdfStatus','המסמך זמין לקריאה ולהורדה.');}
