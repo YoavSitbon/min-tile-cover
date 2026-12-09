@@ -192,7 +192,7 @@
   </main>
 </div>
 
-<script src="browser-api.js"></script>
+<script src="browser-api.js?v=js1"></script>
 <script>
 // ---------------------------------------------------------------------------
 // State
@@ -844,7 +844,7 @@ $('run').onclick = async () => {
   try {
     const res = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     j = await res.json();
-  } catch (e) { $('err').textContent = 'The server is not reachable. Is app.py running?'; return; }
+  } catch (e) { $('err').textContent = 'The browser solver is not reachable. Reload the page.'; return; }
   if (!j.ok) { $('err').textContent = j.error || 'Failed to start.'; return; }
   selectedFam = null; solution = null; shownKey = null;
   $('run').disabled = true; $('stop').disabled = false;
@@ -956,7 +956,7 @@ setTool('pencil');
 setCombine('new');
 setSnap(true);
 setMode('tiles');
-loadFamilies();
+loadFamilies().catch(e => { $('err').textContent = e.message || String(e); });
 resize();
 fetch('/api/status').then(r => r.json()).then(s => { if (s.running) { $('run').disabled = true; $('stop').disabled = false; poll(); } });
 </script>
