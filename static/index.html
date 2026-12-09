@@ -83,14 +83,75 @@
   .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
   .err { color: var(--cut); font-size: 13px; margin-top: 6px; }
+  /* Mobile-only workspace. The desktop grid and ribbon above are unchanged. */
+  .mobile-nav,.mobile-tools,.mobile-runbar,.mobile-error { display: none; }
+  .panel-section { display: contents; }
+  @media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+    body { overflow: hidden; overscroll-behavior: none; }
+    .app { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); height: 100vh; height: 100dvh; overflow: hidden; }
+    .mobile-nav { grid-row: 1; grid-column: 1; display: flex; background: var(--panel); padding: max(6px,env(safe-area-inset-top)) 8px 6px; gap: 5px; border-bottom: 1px solid var(--line); }
+    .mobile-nav button { flex: 1; min-height: 44px; min-width: 0; padding: 5px; font-weight: 600; }
+    .mobile-nav button.on { background: var(--accent-soft); color: var(--accent); border-color: #c5d7f6; }
+    .app > aside,.app > main { grid-row: 2; grid-column: 1; min-height: 0; min-width: 0; }
+    .app > aside { display: none; border: 0; padding: 14px 16px max(16px,env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain; }
+    .app[data-mobile-view="settings"] > aside,.app[data-mobile-view="results"] > aside { display: block; }
+    .app[data-mobile-view="settings"] > main,.app[data-mobile-view="results"] > main { display: none; }
+    .app[data-mobile-view="settings"] #resultPanel,.app[data-mobile-view="results"] #settingsPanel { display: none; }
+    .app[data-mobile-view="results"] aside > h1,.app[data-mobile-view="results"] aside > .sub { display: none; }
+    .app[data-mobile-view="results"] #runPanel h2 { margin-top: 0; }
+    .app[data-mobile-view="results"] #runPanel #run { display: none; }
+    .app[data-mobile-view="results"] #runPanel #stop:disabled { display: none; }
+    aside button { min-height: 44px; }
+    aside input[type=number], .opt input { font-size: 16px; min-height: 40px; }
+    aside input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+    .fam-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px 8px; }
+    .fam-list label { min-height: 44px; font-size: 14px; }
+    .fam-group .link { padding: 9px 0 9px 12px; font-size: 14px; }
+    .fam-group > .gh { align-items: center; }
+    tr.res td { padding: 10px 4px; }
+    .mobile-tools { display: flex; align-items: center; gap: 5px; padding: 5px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
+    .mobile-tools select { min-width: 0; flex: 1; height: 44px; font: inherit; font-size: 16px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 7px; padding: 5px; }
+    .mobile-tools button { min-height: 44px; padding: 5px 9px; white-space: nowrap; }
+    .mobile-tools button.on { background: var(--accent-soft); color: var(--accent); border-color: #c5d7f6; }
+    .ribbon { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; flex: none; padding: 4px 5px; scrollbar-width: thin; touch-action: pan-x; overscroll-behavior-x: contain; }
+    .ribbon .grp { flex: 0 0 auto; padding: 0 5px; }
+    .ribbon .rb { width: 44px; height: 44px; flex: 0 0 44px; }
+    .ribbon .grp .btns { flex: none; }
+    .ribbon .grp.context { padding: 0 6px; }
+    .stage { min-height: 0; }
+    canvas { -webkit-user-select: none; -webkit-touch-callout: none; }
+    .hint { font-size: 11px; padding: 4px 7px; top: 5px; left: 6px; max-width: calc(100% - 12px); }
+    .status { flex: none; padding: 5px 8px; gap: 4px 8px; font-size: 11px; }
+    .status #statusText { flex-basis: 100%; }
+    .status .bar { min-width: 55px; }
+    .status .legend { flex-wrap: wrap; gap: 3px 7px; font-size: 10px; }
+    .mobile-runbar { display: flex; flex: none; gap: 7px; background: var(--panel); padding: 6px 8px max(7px,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+    .mobile-runbar button { min-height: 44px; }
+    .mobile-runbar .primary { flex: 1; width: auto; }
+    .mobile-runbar .stop { width: auto; margin: 0; }
+    .mobile-error:not(:empty) { display: block; background: var(--panel); color: var(--cut); font-size: 12px; padding: 4px 8px; max-height: 58px; overflow: auto; }
+  }
+  @media (max-height: 450px) and (orientation: landscape) and (pointer: coarse) {
+    .mobile-nav button,.mobile-tools button,.mobile-tools select,.mobile-runbar button { min-height: 38px; height: 38px; }
+    .mobile-nav,.mobile-tools,.mobile-runbar { padding-top: 2px; padding-bottom: 2px; }
+    .ribbon .rb { width: 38px; height: 38px; flex-basis: 38px; }
+    .ribbon .glabel { display: none; }
+    .hint { max-width: 65%; }
+  }
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" data-mobile-view="draw">
+  <nav class="mobile-nav" aria-label="Mobile workspace">
+    <button type="button" data-mobile-tab="draw" class="on" aria-pressed="true">Draw</button>
+    <button type="button" data-mobile-tab="settings" aria-pressed="false">Settings</button>
+    <button type="button" data-mobile-tab="results" aria-pressed="false">Results</button>
+  </nav>
   <aside>
     <h1>Min Tile Cover</h1>
     <div class="sub">Draw a shape, then cover it with disks of radius r: one disk per tile of a tiling, or disks placed freely.</div>
 
+    <div id="settingsPanel" class="panel-section">
     <h2>Cover type</h2>
     <div class="modes" id="modes">
       <button data-mode="tiles" title="Tile the plane with one convex tile; each tile carries a disk. Find the tile that needs the fewest tiles.">
@@ -118,21 +179,39 @@
       <div id="families"></div>
     </div>
 
+    </div>
+    <div id="runPanel" class="panel-section">
     <h2>Run</h2>
     <button id="run" class="primary">Find best tile</button>
     <button id="stop" class="stop" disabled>Stop</button>
     <div id="err" class="err"></div>
     <div id="winner" class="winner"></div>
 
+    </div>
+    <div id="resultPanel" class="panel-section">
     <h2>Results</h2>
     <table id="resTable">
       <thead><tr><th>Family</th><th class="num">Tiles</th><th class="num" title="Tiles lying completely inside the shape">Inside</th><th class="num" title="Number of tile shapes of this family that were tried">Shapes</th><th class="num" title="Search time spent on this family">Time</th></tr></thead>
       <tbody id="results"><tr><td colspan="5" style="color:var(--muted)">No run yet.</td></tr></tbody>
     </table>
     <div id="freeResults" class="hidden"></div>
+    </div>
   </aside>
 
   <main>
+    <div class="mobile-tools">
+      <select id="mobileTool" aria-label="Drawing tool">
+        <option value="pencil">Pencil</option><option value="polygon">Polygon</option>
+        <option value="rect">Rectangle</option><option value="circle">Circle</option>
+        <option value="ellipse">Ellipse</option><option value="ngon">Regular polygon</option>
+        <option value="star">Star</option><option value="ring">Ring</option>
+        <option value="half">Half disk</option><option value="cross">Cross</option>
+        <option value="edit">Move corners</option>
+      </select>
+      <button type="button" id="mobileFinish" class="hidden">Close polygon</button>
+      <button type="button" id="mobilePan" aria-pressed="false">Pan</button>
+      <button type="button" id="mobileFit" aria-label="Fit drawing to screen">Fit</button>
+    </div>
     <div class="ribbon" id="ribbon">
       <div class="grp">
         <div class="btns">
@@ -189,6 +268,11 @@
       <div class="bar"><div id="prog"></div></div>
       <span class="legend" id="legend"></span>
     </div>
+    <div id="mobileError" class="mobile-error" aria-live="polite"></div>
+    <div class="mobile-runbar">
+      <button type="button" id="mobileRun" class="primary">Find best tile</button>
+      <button type="button" id="mobileStop" class="stop" disabled>Stop</button>
+    </div>
   </main>
 </div>
 
@@ -226,6 +310,39 @@ let geom = null;         // server's answer for the current drawing: area, lower
 let geomSeq = 0, geomTimer = null, geomLive = 0;
 
 const $ = id => document.getElementById(id);
+const mobileLayout = matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px)');
+let mobilePan = false, firstMobileResize = true;
+function mobileTab(tab) {
+  document.querySelector('.app').dataset.mobileView = tab;
+  document.querySelectorAll('[data-mobile-tab]').forEach(b => {
+    const on = b.dataset.mobileTab === tab; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
+  });
+  if (tab === 'draw') requestAnimationFrame(resize);
+  else document.querySelector('aside').scrollTop = 0;
+}
+function setMobilePan(on) {
+  mobilePan = on; $('mobilePan').classList.toggle('on',on); $('mobilePan').setAttribute('aria-pressed',String(on));
+  updateHint();
+}
+function syncMobileControls() {
+  $('mobileRun').textContent = $('run').textContent;
+  $('mobileRun').disabled = $('run').disabled;
+  $('mobileStop').disabled = $('stop').disabled;
+  $('mobileError').textContent = $('err').textContent;
+  $('mobileTool').value = tool;
+  $('mobileFinish').classList.toggle('hidden',tool !== 'polygon' || mobilePan);
+  $('mobileFinish').disabled = draft.length < 3;
+}
+document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.onclick=()=>mobileTab(b.dataset.mobileTab));
+$('mobileTool').onchange=()=>{setMobilePan(false);setTool($('mobileTool').value);};
+$('mobilePan').onclick=()=>{setMobilePan(!mobilePan);syncMobileControls();};
+$('mobileFinish').onclick=()=>{if(tool==='polygon'&&draft.length>=3)finishDraft();};
+$('mobileFit').onclick=()=>fitView();
+$('mobileRun').onclick=()=>$('run').click();
+$('mobileStop').onclick=()=>$('stop').click();
+const mobileObserver=new MutationObserver(syncMobileControls);
+for(const id of ['run','stop','err'])mobileObserver.observe($(id),{attributes:true,attributeFilter:['disabled'],childList:true,characterData:true,subtree:true});
+mobileLayout.addEventListener('change',()=>{if(!mobileLayout.matches)setMobilePan(false);updateHint();requestAnimationFrame(resize);});
 const radius = () => Math.max(0.05, parseFloat($('radius').value) || 1);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const hasShape = () => parts.some(p => p.op === 'add') || strokes.some(s => s.op === 'add');
@@ -235,8 +352,10 @@ const hasShape = () => parts.some(p => p.op === 'add') || strokes.some(s => s.op
 // ---------------------------------------------------------------------------
 function resize() {
   const r = cv.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return;
   cv.width = layer.width = Math.max(1, Math.round(r.width * devicePixelRatio));
   cv.height = layer.height = Math.max(1, Math.round(r.height * devicePixelRatio));
+  if (mobileLayout.matches && firstMobileResize) { firstMobileResize = false; if (!parts.length && !strokes.length) { fitView(); return; } }
   draw();
 }
 function toScreen([x, y]) {
@@ -421,6 +540,7 @@ function handle(p, big, filled) {
   ctx.strokeStyle = '#1d4f9c'; ctx.lineWidth = 1.5; ctx.stroke();
 }
 function draw() {
+  syncMobileControls();
   const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
   ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
   ctx.clearRect(0, 0, w, h);
@@ -508,7 +628,11 @@ function updateHint() {
     else if (combine === 'sub') h += '  The new ' + (tool === 'pencil' ? 'regions' : 'shape') + ' will be CUT OUT.';
     else if (tool !== 'pencil' && strokes.length) h += '  Replace mode: the new shape replaces the other shapes; pencil lines stay.';
   }
-  $('hint').textContent = h + '  Scroll to zoom, Shift+drag (or middle button) to pan.';
+  if (mobileLayout.matches) {
+    const shortHints={pencil:'Draw closed loops with one finger.',polygon:'Tap corners, then Close polygon.',edit:'Drag a corner; double-tap to delete.'};
+    const action=mobilePan?'Pan mode: drag to move the view.':(shortHints[tool]||'Drag to draw the shape.')+(combine==='add'?' Add mode.':combine==='sub'?' Cut-out mode.':'');
+    $('hint').textContent=action+' Pinch to zoom; two fingers to pan.';
+  } else $('hint').textContent = h + '  Scroll to zoom, Shift+drag (or middle button) to pan.';
 }
 function setCombine(c) {
   combine = c;
@@ -518,7 +642,7 @@ function setCombine(c) {
 function setSnap(on) { snapOn = on; $('snapBtn').classList.toggle('on', on); }
 // Tooltips: name and keyboard shortcut.
 document.querySelectorAll('.rb').forEach(b => { b.title = b.dataset.name + (b.dataset.key ? `  (${b.dataset.key})` : ''); });
-document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { if(mobilePan)setMobilePan(false);setTool(b.dataset.tool); });
 document.querySelectorAll('[data-combine]').forEach(b => b.onclick = () => setCombine(b.dataset.combine));
 $('snapBtn').onclick = () => setSnap(!snapOn);
 $('ratio').oninput = () => { if (RATIO[tool] !== undefined) RATIO[tool] = parseFloat($('ratio').value) || RATIO[tool]; };
@@ -631,12 +755,66 @@ function requestGeometry(live = false) {
 // ---------------------------------------------------------------------------
 // Pointer input (mouse, pen and touch)
 // ---------------------------------------------------------------------------
+// Touch navigation is independent of mouse/pen gestures. A second finger
+// cancels the unfinished drawing gesture, then anchors the view to the pinch.
+const touchPoints = new Map();
+let pinch = null, touchBlocked = false, touchPolygon = null, lastEditTap = null;
+function touchFrame() {
+  const [a,b]=[...touchPoints.values()],rect=cv.getBoundingClientRect();
+  return {x:(a[0]+b[0])/2-rect.left,y:(a[1]+b[1])/2-rect.top,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
+}
+function beginPinch() {
+  if(gesture?.kind==='pencil'){draft=[];requestGeometry();}
+  if(gesture?.kind==='edit'&&gesture.moved){({parts,strokes}=gesture.before);undoStack.pop();requestGeometry();}
+  gesture=null;touchPolygon=null;lastEditTap=null;hover=null;touchBlocked=true;
+  const m=touchFrame();pinch={scale:view.scale,d:m.d,anchor:toWorld(m.x,m.y)};
+  draw();
+}
+function movePinch() {
+  if(!pinch||touchPoints.size<2)return;
+  const m=touchFrame();view.scale=Math.min(800,Math.max(8,pinch.scale*m.d/pinch.d));
+  const now=toWorld(m.x,m.y);view.cx+=pinch.anchor[0]-now[0];view.cy+=pinch.anchor[1]-now[1];draw();
+}
+function finishTouch(e,cancelled=false) {
+  touchPoints.delete(e.pointerId);
+  if(touchBlocked){
+    if(touchPoints.size>=2){const m=touchFrame();pinch={scale:view.scale,d:m.d,anchor:toWorld(m.x,m.y)};}
+    else pinch=null;
+    if(!touchPoints.size)touchBlocked=false;
+    return true;
+  }
+  if(touchPolygon){
+    const start=touchPolygon;touchPolygon=null;
+    if(!cancelled&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<15){
+      const p=eventWorld(e);
+      if(draft.length>=3&&dist(p,draft[0])*view.scale<18)finishDraft();
+      else{draft.push(snap(p));draw();}
+    }
+    return true;
+  }
+  if(!cancelled&&gesture?.kind==='edit'&&!gesture.moved){
+    const p=eventWorld(e),now=Date.now(),h=nearestVertex(p,18);
+    if(h&&lastEditTap&&now-lastEditTap.time<350&&h.pi===lastEditTap.pi&&h.ri===lastEditTap.ri&&h.vi===lastEditTap.vi){
+      const ring=parts[h.pi].rings[h.ri];gesture=null;lastEditTap=null;
+      if(ring.length<=3)flash('A shape needs at least 3 corners.');
+      else{pushUndo();ring.splice(h.vi,1);shapeChanged();}
+      return true;
+    }
+    lastEditTap=h?{...h,time:now}:null;
+  }
+  return false;
+}
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
+  if(e.pointerType==='touch'){
+    touchPoints.set(e.pointerId,[e.clientX,e.clientY]);
+    if(touchPoints.size>=2){beginPinch();return;}
+    if(touchBlocked)return;
+  }
   const p = eventWorld(e);
   hover = p;
-  if (e.button === 1 || e.button === 2 || e.shiftKey) {
+  if (e.button === 1 || e.button === 2 || e.shiftKey || (mobileLayout.matches && mobilePan)) {
     gesture = { kind: 'pan', start: [e.clientX, e.clientY], c: [view.cx, view.cy] };
     cv.style.cursor = 'grabbing';
     return;
@@ -644,7 +822,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   $('err').textContent = '';
   if (tool === 'edit') {
-    const h = nearestVertex(p);
+    const h = nearestVertex(p,e.pointerType==='touch'?18:9);
     if (h) { gesture = { kind: 'edit', h, before: snapshot(), moved: false }; draw(); }
     return;
   }
@@ -653,6 +831,7 @@ cv.addEventListener('pointerdown', e => {
     draft = [p]; gesture = { kind: 'pencil' }; return;
   }
   if (tool === 'polygon') {
+    if(e.pointerType==='touch'){touchPolygon={x:e.clientX,y:e.clientY};return;}
     if (draft.length >= 3 && dist(p, draft[0]) * view.scale < 9) { finishDraft(); return; }
     draft.push(snap(p)); draw();
     return;
@@ -660,6 +839,12 @@ cv.addEventListener('pointerdown', e => {
   if (SHAPES[tool]) { const s = snap(p); gesture = { kind: 'drag', a: s, b: s }; }
 });
 cv.addEventListener('pointermove', e => {
+  if(e.pointerType==='touch'){
+    if(!touchPoints.has(e.pointerId))return;
+    touchPoints.set(e.pointerId,[e.clientX,e.clientY]);
+    if(touchBlocked){movePinch();return;}
+    if(touchPolygon)return;
+  }
   const p = eventWorld(e);
   hover = p;
   if (!gesture) { if (tool === 'polygon' && draft.length) draw(); return; }
@@ -696,10 +881,19 @@ function endGesture() {
     if (Math.abs(polyArea(rings[0])) > 1e-6) commitPart(rings); else draw();
   } else if (g.kind === 'edit') { if (g.moved) shapeChanged(); else draw(); }
 }
-cv.addEventListener('pointerup', endGesture);
-cv.addEventListener('pointercancel', () => { if (gesture && gesture.kind === 'pencil') { draft = []; requestGeometry(); } gesture = null; draw(); });
+cv.addEventListener('pointerup', e => {
+  if(e.pointerType==='touch'&&finishTouch(e))return;
+  endGesture();
+});
+cv.addEventListener('pointercancel', e => {
+  if(e.pointerType==='touch'&&finishTouch(e,true))return;
+  if(gesture?.kind==='pencil'){draft=[];requestGeometry();}
+  if(gesture?.kind==='edit'&&gesture.moved){({parts,strokes}=gesture.before);undoStack.pop();requestGeometry();}
+  gesture=null;draw();
+});
 cv.addEventListener('pointerleave', () => { if (!gesture) { hover = null; draw(); } });
 cv.addEventListener('dblclick', e => {
+  if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;
   if (tool === 'polygon' && draft.length >= 3) { finishDraft(); return; }
   if (tool === 'edit') {
     const h = nearestVertex(eventWorld(e));
@@ -848,6 +1042,7 @@ $('run').onclick = async () => {
   if (!j.ok) { $('err').textContent = j.error || 'Failed to start.'; return; }
   selectedFam = null; solution = null; shownKey = null;
   $('run').disabled = true; $('stop').disabled = false;
+  if(mobileLayout.matches)mobileTab('draw');
   poll();
 };
 $('stop').onclick = () => fetch('/api/stop', { method: 'POST' });
@@ -904,7 +1099,7 @@ function renderTiles() {
       <td class="num">${r.inside == null ? '–' : r.inside}</td>
       <td class="num">${r.shapes ?? '–'}</td>
       <td class="num">${(r.seconds || 0).toFixed(1)}s</td>`;
-    tr.onclick = () => { selectedFam = k; render(); };
+    tr.onclick = () => { selectedFam = k; if(mobileLayout.matches)mobileTab('draw'); render(); };
     tb.appendChild(tr);
   }
   const fam = shownFam();
