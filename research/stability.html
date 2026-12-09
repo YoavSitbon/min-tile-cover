@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>כיוון 1 — יציבות ורציפות של הפערים | Min Tile Cover</title>
+<style>
+:root{--ink:#193237;--muted:#52696c;--accent:#146d69;--blue:#356bc8;--orange:#c87926;--bg:#f4f6f3;--line:#d7e1dc;--paper:#fff}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,Arial,sans-serif}a{color:#12645f}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #388ee1;outline-offset:3px}
+header{background:#142b32;color:#ecf5f1;padding:38px max(20px,calc((100% - 1120px)/2)) 36px}header a{color:#b7ddd1}header h1{font-size:clamp(29px,5vw,48px);line-height:1.25;margin:14px 0 10px}header p{max-width:780px;margin:0 0 20px;color:#d2e3df}header .links{display:flex;gap:9px;flex-wrap:wrap}header .links a,header .links button{color:#f1f8f5;border:1px solid #698e86;background:transparent}
+button,.button{font:inherit;display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:white;color:var(--accent);padding:7px 13px;text-decoration:none;font-weight:650;min-height:42px}
+button:hover,.button:hover{background:#e8f3ef;color:var(--ink)}.wrap{max-width:1160px;margin:auto;padding:24px 20px 72px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}nav{position:sticky;top:16px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;max-height:calc(100vh - 40px);overflow:auto}nav h2{font-size:15px;margin:0 0 6px}nav a{display:block;text-decoration:none;padding:4px 0;color:var(--muted);font-size:14px}nav a:hover{text-decoration:underline;color:var(--accent)}article{min-width:0}section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(17px,3.5vw,31px);margin-bottom:18px}h2{font-size:clamp(21px,3vw,28px);line-height:1.4;margin:0 0 14px}h3{font-size:19px;line-height:1.5;margin:24px 0 7px}p{margin:8px 0 14px}ul,ol{padding-inline-start:24px}li{margin-bottom:7px}.eyebrow{font-size:12px;letter-spacing:.09em;color:#b7ddd1;font-weight:bold}.eq{direction:ltr;unicode-bidi:isolate;font:clamp(15px,2.2vw,20px)/1.8 Georgia,'Times New Roman',serif;display:block;text-align:center;background:#f5f8f7;border:1px solid #e3ebe7;padding:10px 12px;margin:12px 0;overflow-x:auto;white-space:nowrap;border-radius:8px}.m{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:Georgia,'Times New Roman',serif;font-size:1.08em}.note{font-size:14px;color:var(--muted)}.callout{border-inline-start:4px solid var(--accent);padding:6px 14px;background:#edf5f1;margin:14px 0;border-radius:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini{border:1px solid var(--line);padding:13px;border-radius:9px;background:#f8faf9}.mini h3{margin:0 0 6px;font-size:17px}.steps{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:12px 0;justify-content:center}.steps span{background:#f0f6f3;border:1px solid var(--line);padding:8px 10px;border-radius:8px}.steps b{color:var(--accent)}.demo{border:1px solid var(--line);border-radius:11px;background:#fafcfb;padding:15px;margin:18px 0}.demo h3{margin:0 0 5px}.demo svg{display:block;width:100%;max-height:370px;background:white;border:1px solid #e5ece8;border-radius:8px;margin:12px auto}.control{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.control label{flex:1;min-width:120px}.control input[type=range]{flex:2;min-width:130px;width:100%;accent-color:var(--accent);direction:ltr}.control output{direction:ltr;min-width:65px;font-variant-numeric:tabular-nums;text-align:center}.control select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px;min-height:44px;background:#fff;color:var(--ink)}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}.metric{background:#eef4f1;border-radius:7px;padding:8px}.metric b{display:block;font-size:18px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}.metric small{color:var(--muted)}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.legend span:before{content:'';display:inline-block;width:12px;height:12px;background:var(--c);margin-inline-end:5px;border-radius:2px}.pdf-box iframe{width:100%;height:min(82vh,800px);border:1px solid var(--line);border-radius:8px;background:#eee}.pdf-box input{max-width:100%}.pdf-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}details{border:1px solid var(--line);border-radius:7px;padding:9px 12px;margin:12px 0}summary{cursor:pointer;font-weight:650;color:var(--accent)}footer{text-align:center;color:var(--muted);font-size:13px;padding:10px}
+@media(max-width:800px){.wrap{display:block;padding:14px 10px 36px}nav{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:3px 12px;margin-bottom:12px;padding:12px}nav h2{flex-basis:100%}nav a{font-size:13px;min-height:30px}.two{grid-template-columns:1fr}header{padding:25px 16px}section{padding:16px 13px}.demo{padding:10px}.eq{font-size:16px}.control input[type=range]{min-width:100px}.control select{max-width:100%}.pdf-box iframe{height:72vh}}
+@media print{body{background:white;color:#111;font-size:11pt}header{background:white;color:#111;padding:0}header p,.eyebrow{color:#111}.wrap{display:block;max-width:none;padding:0}nav,.links,.pdf-box,.control,footer,.no-print{display:none!important}section{border:0;padding:0;margin:0 0 16px;break-inside:auto}.demo{break-inside:avoid}.eq{background:white;border:0;white-space:normal;overflow:visible}.demo svg{max-height:250px}.callout{background:white}.mini{background:white}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← חזרה לאתר Min Tile Cover</a>
+  <div class="eyebrow">מחקר מתמטי · כיוון 1</div>
+  <h1>יציבות ורציפות של הפערים</h1>
+  <p>מדוע מצולע כמעט אופטימלי חייב להיראות כמעט כמו משושה משוכלל? הוכחה כמותית בשני הכיוונים, עם המחשות שאפשר לשנות ולחקור.</p>
+  <div class="links"><a class="button" href="#pdf">קריאת המסמך המקורי (PDF)</a><a class="button" href="#theorem">למשפט המרכזי</a><button onclick="window.print()">הדפסת העמוד / שמירה כ־PDF</button></div>
+</header>
+<div class="wrap">
+<nav aria-label="תוכן העניינים"><h2>תוכן העניינים</h2>
+<a href="#goal">1. מה רוצים להוכיח?</a><a href="#notation">2. סימונים ומרחק האוסדורף</a><a href="#theorem">3. המשפט המרכזי</a><a href="#tools">4. כלים ופירוק השטח</a><a href="#stability">5. הוכחת יציבות</a><a href="#continuity">6. הוכחת רציפות</a><a href="#sharpness">7. חדות החסמים</a><a href="#future">8. מגבלות וכיווני המשך</a><a href="#pdf">המסמך המקורי</a>
+</nav>
+<article>
+<section id="goal"><h2>1. מה אנחנו רוצים להוכיח, ולמה?</h2>
+<p>מבין המצולעים הקמורים בעלי 3 עד 6 צלעות המוכלים בעיגול היחידה, המשושה המשוכלל ממזער את מקדם השטח ההופכי ואת יחס ההיקף לשטח. נגדיר פערים מן הערכים האופטימליים:</p>
+<div class="eq">Δ<sub>1/A</sub>(P) = 1/A(P) − 2/(3√3)</div>
+<div class="eq">Δ<sub>L/A</sub>(P) = L(P)/A(P) − 4/√3</div>
+<p>שני הפערים אי־שליליים ומתאפסים בדיוק במשושה משוכלל החסום בעיגול היחידה. השאלה היא איך קרבה לצורה האופטימלית וקרבה לערך האופטימלי קשורות זו לזו.</p>
+<div class="two"><div class="mini"><h3>יציבות</h3><p>פער קטן גורר מרחק קטן מהמשושה. אין מצולע שונה מאוד מהמשושה שמקבל ציון כמעט מושלם.</p><div class="eq">Δ → 0 ⇒ d → 0</div></div><div class="mini"><h3>רציפות</h3><p>מרחק קטן מהמשושה גורר פער קטן. שינוי קטן בגאומטריה אינו יוצר קפיצה במדדים.</p><div class="eq">d → 0 ⇒ Δ → 0</div></div></div>
+<p>יציבות היא תכונה חזקה יותר מקיום מינימום בלבד: היא נותנת חסם מפורש לכמה רחוקה יכולה להיות צורה כמעט מיטבית.</p>
+</section>
+<section id="notation"><h2>2. סימונים ומרחק האוסדורף</h2>
+<ul><li><span class="m">D</span> — עיגול היחידה שמרכזו <span class="m">O</span>.</li><li><span class="m">𝒫</span> — כל המצולעים הקמורים בעלי 3–6 צלעות, שטח חיובי והכלה ב־<span class="m">D</span>.</li><li><span class="m">A(P), L(P)</span> — שטח והיקף המצולע.</li><li><span class="m">H<sub>α</sub></span> — משושה משוכלל החסום בעיגול היחידה ומסובב בזווית <span class="m">α</span>. שטחו <span class="m">A<sub>H</sub> = 3√3/2</span> והיקפו <span class="m">L<sub>H</sub> = 6</span>.</li></ul>
+<h3>מרחק האוסדורף בין קבוצות</h3>
+<p>נסמן ב־<span class="m">K<sup>+ε</sup></span> את כל הנקודות שמרחקן מ־<span class="m">K</span> לכל היותר <span class="m">ε</span>. מרחק האוסדורף הוא הרדיוס הקטן ביותר שמבטיח הכלה בשני הכיוונים:</p>
+<div class="eq">d<sub>H</sub>(K,K′) = min { ε ≥ 0 : K ⊆ K′<sup>+ε</sup> , K′ ⊆ K<sup>+ε</sup> }</div>
+<p>כל נקודה בכל קבוצה חייבת להיות קרובה לקבוצה השנייה. לא מיישרים מרכזים באופן אוטומטי. אצלנו מרכז עיגול היחידה קבוע, ומותר לבחור רק את סיבוב המשושה המתאים ביותר.</p>
+<div class="eq">d(P) = min<sub>α</sub> d<sub>H</sub>(P,H<sub>α</sub>)</div>
+<div class="demo"><h3>המחשה 1 — שתי ההכלות של האוסדורף</h3><p class="note">שנו את גודל המשושה הפנימי ואת מיקומו. הקווים מסמנים נקודות המרוחקות ביותר מהקבוצה השנייה. המדידה בדוגמה מדויקת עבור שני המצולעים הקמורים, עד כדי דיוק מספרי.</p>
+<div class="control"><label for="hdScale">קנה מידה של P</label><input id="hdScale" type="range" min=".3" max="1" step=".01" value=".68"><output id="hdScaleValue"></output></div>
+<div class="control"><label for="hdShift">הזזה אופקית</label><input id="hdShift" type="range" min="0" max="1" step=".01" value="0"><output id="hdShiftValue"></output></div>
+<svg id="hdSvg" viewBox="0 0 420 290" role="img" aria-label="שני משושים ומרחקי האוסדורף מכוונים"></svg>
+<div class="legend"><span style="--c:#356bc8">H</span><span style="--c:#c87926">P</span></div>
+<div class="metrics"><div class="metric"><small>מ־P אל H</small><b id="hdPH">—</b></div><div class="metric"><small>מ־H אל P</small><b id="hdHP">—</b></div><div class="metric"><small>מרחק האוסדורף</small><b id="hdMax">—</b></div></div>
+<p class="note">כאשר P מוכל ב־H, המרחק המכוון מ־P אל H הוא אפס; המרחק בכיוון ההפוך אינו אפס בדרך כלל.</p></div>
+<h3>גירעון השטח</h3><p>במקום לעבוד ישירות עם שני היחסים, נגדיר גודל גאומטרי פשוט:</p><div class="eq">δ(P) = A<sub>H</sub> − A(P)</div><p>זהו הגשר המרכזי בין שני הפערים לבין הצורה.</p>
+</section>
+<section id="theorem"><h2>3. המשפט המרכזי</h2>
+<p>לכל <span class="m">P ∈ 𝒫</span> מתקיימים שני הפערים האי־שליליים, ובנוסף:</p>
+<h3>חלק 1 — יציבות</h3><div class="eq">d(P) ≤ 26√Δ<sub>1/A</sub>(P) &nbsp; ; &nbsp; d(P) ≤ 15√Δ<sub>L/A</sub>(P)</div>
+<h3>חלק 2 — רציפות</h3><p>אם <span class="m">d(P) ≤ √3/4</span>, אז:</p><div class="eq">Δ<sub>1/A</sub>(P) ≤ 3d(P) &nbsp; ; &nbsp; Δ<sub>L/A</sub>(P) ≤ 26d(P)</div>
+<div class="callout">הקבועים 26, 15, 3 ו־26 אינם בהכרח מיטביים. הטענה העקרונית היא שהחסם ביציבות הוא מסדר שורש, ואילו החסם ברציפות הוא ליניארי. בסעיף 7 נראה שאי אפשר לשפר את סדרי הגודל באופן כללי.</div>
+<h3>מפת ההוכחה</h3><div class="steps"><span>פער Δ קטן</span><b>←</b><span>גירעון שטח δ קטן</span><b>←</b><span>מרחק d קטן</span></div>
+<p class="note">בקריאה מימין לשמאל: פער קטן גורר גירעון שטח קטן, וגורר קרבה למשושה. את הרציפות מוכיחים באמצעות הכלה במשושה מכווץ ומנופח.</p>
+<details><summary>איך זה קשור להגדרת אפסילון–דלתא?</summary><p>רציפות: לכל <span class="m">ε &gt; 0</span> נבחר <span class="m">η = min(√3/4, ε/26)</span>. אם <span class="m">d(P) &lt; η</span>, שני הפערים קטנים מ־<span class="m">ε</span>. יציבות בכיוון ההפוך: למשל <span class="m">Δ<sub>1/A</sub> &lt; (ε/26)²</span> גורר <span class="m">d(P) &lt; ε</span>.</p></details>
+</section>
+<section id="tools"><h2>4. הכלים להוכחה</h2>
+<h3>עובדה 2 — אי־שוויונות למצולעים</h3><p>למצולע קמור בעל <span class="m">k</span> צלעות מתקיים אי־השוויון האיזופרימטרי, ואם הוא מוכל בעיגול היחידה מתקבל גם חסם להיקף:</p>
+<div class="eq">L² ≥ 4k tan(π/k) A &nbsp; ; &nbsp; L ≤ 2k sin(π/k)</div>
+<p>הביטוי הראשון יורד עם מספר הצלעות, והשני עולה. לכן עבור <span class="m">k ≤ 6</span>:</p><div class="eq">L² ≥ 8√3 A &nbsp; ; &nbsp; L ≤ 6</div>
+<h3>למה 3 — קעירות כמותית</h3><p>נסמן <span class="m">a = π/3</span>, ונמדוד את הפער בין המשיק לסינוס בנקודה זו לבין גרף הסינוס:</p>
+<div class="eq">f(θ) = sin a + cos a(θ − a) − sin θ</div>
+<div class="eq">f(θ) ≥ c(θ − a)² , &nbsp; c = (√3/2 − π/6)/(π/3)² ≈ 0.312</div>
+<p>הסינוס קעור בתחום <span class="m">[0,π]</span>. נוסחת טיילור עם שארית אינטגרלית נותנת:</p>
+<div class="eq">f(θ) = (θ − a)² g(θ)</div>
+<div class="eq">g(θ) = ∫<sub>0</sub><sup>1</sup> (1 − u) sin(a + u(θ − a)) du</div>
+<p>הפונקציה <span class="m">g</span> קעורה משום שהאינטגרנד קעור ב־<span class="m">θ</span> ומשוקלל במשקל אי־שלילי. לכן המינימום נמצא באחד הקצוות: <span class="m">g(0)=c</span>, ואילו <span class="m">g(π)≈0.436</span>. מכאן החסם הריבועי.</p>
+<div class="demo"><h3>המחשה 2 — סינוס, משיק והפער</h3>
+<div class="control"><label for="theta">זווית מרכזית θ (מעלות)</label><input id="theta" type="range" min="0" max="180" step="1" value="100"><output id="thetaValue"></output></div>
+<svg id="sinSvg" viewBox="0 0 440 260" role="img" aria-label="גרף סינוס והמשיק בנקודה שישים מעלות"></svg>
+<div class="legend"><span style="--c:#356bc8">sin θ</span><span style="--c:#c87926">המשיק</span><span style="--c:#146d69">הפער</span></div>
+<div class="metrics"><div class="metric"><small>f(θ)</small><b id="sinGap"></b></div><div class="metric"><small>c(θ−a)²</small><b id="sinBound"></b></div></div></div>
+<h3>למה 4 — פירוק גירעון השטח</h3>
+<p>אם מרכז העיגול אינו בפנים המצולע, משפט ההפרדה מבטיח שהמצולע נמצא בחצי עיגול. לכן <span class="m">A(P) ≤ π/2</span> ומתקבל <span class="m">δ(P) ≥ A<sub>H</sub>−π/2 &gt; 1</span>.</p>
+<p>כאשר המרכז בפנים, נכתוב את קודקודי המצולע לפי סדר נגד כיוון השעון כ־<span class="m">v<sub>i</sub> = r<sub>i</sub>e<sup>iφᵢ</sup></span>. הזוויות בין הקודקודים הן <span class="m">θ<sub>i</sub></span>, כולן קטנות מ־π וסכומן 2π. אם יש פחות משישה קודקודים, משכפלים אחד מהם (הזווית המתאימה אפס). כל שטח משולש במניפה הוא <span class="m">½ r<sub>i</sub>r<sub>i+1</sub> sin θ<sub>i</sub></span>.</p>
+<div class="eq">A(P) = ½ Σ<sub>i=1</sub><sup>6</sup> r<sub>i</sub>r<sub>i+1</sub> sin θ<sub>i</sub></div>
+<div class="eq">δ(P) = ½ Σ f(θ<sub>i</sub>) + ½ Σ (1 − r<sub>i</sub>r<sub>i+1</sub>) sin θ<sub>i</sub></div>
+<p>הזהות מתקבלת מהוספה והחסרה של <span class="m">½ Σ sin θ<sub>i</sub></span> ומשימוש בכך ש־<span class="m">Σ(θ<sub>i</sub>−a)=0</span>. שני המחוברים אי־שליליים, ולכן המשושה המשוכלל בעל שטח מקסימלי.</p>
+<div class="demo"><h3>המחשה 3 — מאיפה השטח החסר?</h3><p class="note">הזיזו קודקוד אחד לאורך המעגל או פנימה. תחום המחוונים שומר על מצולע קמור המכיל את המרכז. הגירעון הרדיאלי והזוויתי מחושבים לפי הזהות לעיל.</p>
+<div class="control"><label for="angular">סטייה זוויתית (מעלות)</label><input id="angular" type="range" min="-25" max="25" step="1" value="16"><output id="angularValue"></output></div>
+<div class="control"><label for="radial">הזזה פנימה</label><input id="radial" type="range" min="0" max=".22" step=".005" value=".12"><output id="radialValue"></output></div>
+<button id="resetDeficit">איפוס למשושה משוכלל</button>
+<svg id="deficitSvg" viewBox="0 0 440 310" role="img" aria-label="משושה מעוות ומניפת משולשים מתוך מרכז עיגול היחידה"></svg>
+<div class="legend"><span style="--c:#356bc8">משושה משוכלל</span><span style="--c:#c87926">המצולע הנוכחי</span></div>
+<div class="metrics"><div class="metric"><small>שטח A(P)</small><b id="defArea"></b></div><div class="metric"><small>גירעון זוויתי</small><b id="defAng"></b></div><div class="metric"><small>גירעון רדיאלי</small><b id="defRad"></b></div><div class="metric"><small>גירעון כולל δ</small><b id="defTotal"></b></div><div class="metric"><small>פער 1/A</small><b id="defGapA"></b></div><div class="metric"><small>פער L/A</small><b id="defGapL"></b></div><div class="metric"><small>מרחק d (קירוב מספרי)</small><b id="defDist"></b></div></div>
+<p class="note" id="defCheck"></p></div>
+<h3>למה 5 — הזזת קודקודים</h3><p>אם כל זוג קודקודים מתאימים מקיים <span class="m">|v<sub>i</sub>−w<sub>i</sub>|≤η</span>, אז:</p>
+<div class="eq">d<sub>H</sub>(conv{v<sub>i</sub>}, conv{w<sub>i</sub>}) ≤ η</div><p>כל נקודה במצולע היא צירוף קמור של קודקודיו. נשתמש באותם מקדמים במצולע האחר; מאי־שוויון המשולש המרחק בין הנקודות לכל היותר η. חוזרים בכיוון ההפוך.</p>
+</section>
+<section id="stability"><h2>5. הוכחת חלק 1 — יציבות</h2><h3>טענה 6 — יציבות השטח</h3>
+<div class="eq">d(P) ≤ 10√δ(P)</div>
+<p>נסמן <span class="m">δ₀ = (c/2)(π/6)² ≈ 0.0428</span>. כאשר <span class="m">δ&gt;δ₀</span>, קוטר עיגול היחידה הוא 2, ולכן <span class="m">d≤2≤10√δ</span>. נותר המקרה של גירעון קטן: <span class="m">δ≤δ₀</span>. המרכז בפנים, לפי למה 4, ולכן הפירוק תקף.</p>
+<h3>א. שליטה בזוויות</h3><div class="eq">Σ(θ<sub>i</sub>−a)² ≤ 2δ/c</div><p>מלמה 3 ומהחלק הזוויתי. עבור כל זווית מתקבל <span class="m">|θ<sub>i</sub>−a|≤π/6</span>, ולכן <span class="m">θ<sub>i</sub>∈[π/6,π/2]</span> ו־<span class="m">sin θ<sub>i</sub>≥1/2</span>. אין זווית אפס, כלומר יש בדיוק שישה קודקודים.</p>
+<h3>ב. שליטה ברדיוסים</h3><div class="eq">Σ(1−r<sub>i</sub>r<sub>i+1</sub>) ≤ 4δ</div><div class="eq">1−r<sub>i</sub> ≤ 1−r<sub>i</sub>r<sub>i+1</sub> ≤ 4δ</div><p>מהחלק הרדיאלי. כל קודקוד קרוב לשפת העיגול.</p>
+<h3>ג. התאמה למשושה משוכלל</h3><p>נבחר את המשושה <span class="m">H<sub>φ₁</sub></span>, שקודקודו הראשון באותה זווית של הקודקוד הראשון של P. הזווית המצטברת עד הקודקוד ה־i נשלטת לפי קושי–שוורץ:</p>
+<div class="eq">|φ<sub>i</sub>−φ₁−(i−1)a| ≤ √(10δ/c) ≤ 5.66√δ</div><p>המרחק בין קודקוד P לקודקוד המשושה המתאים חסום על ידי תזוזה רדיאלית ואחריה תזוזה לאורך המעגל. לכן:</p>
+<div class="eq">|v<sub>i</sub>−w<sub>i</sub>| ≤ 4δ + 5.66√δ ≤ 6.5√δ</div><p>למה 5 נותנת <span class="m">d(P)≤6.5√δ</span> במקרה הקטן, ובשני המקרים <span class="m">d(P)≤10√δ</span>.</p>
+<h3>למה 7 — הפערים שולטים בגירעון השטח</h3>
+<div class="eq">δ(P) ≤ (27/4)Δ<sub>1/A</sub>(P) &nbsp; ; &nbsp; δ(P) ≤ (9/4)Δ<sub>L/A</sub>(P)</div>
+<p>עבור הפער הראשון, מאחר ש־<span class="m">A≤A<sub>H</sub></span>:</p><div class="eq">Δ<sub>1/A</sub> = (A<sub>H</sub>−A)/(AA<sub>H</sub>) ≥ δ/A<sub>H</sub>² = 4δ/27</div>
+<p>עבור הפער השני, נשתמש בעובדה 2 כדי לפרק לשני מחוברים אי־שליליים:</p>
+<div class="eq">Δ<sub>L/A</sub> = (L/A−8√3/L) + (8√3/L−4/√3)</div><div class="eq">8√3/L−4/√3 = (4/√3)(6−L)/L ≥ 0</div>
+<p>אם נסמן <span class="m">Δ = Δ<sub>L/A</sub></span>, נקבל <span class="m">6−L ≤ (3√3/2)Δ</span>. כמו כן <span class="m">L/A=4/√3+Δ</span>. לכן:</p>
+<div class="eq">δ ≤ (3√3 Δ)/(4/√3+Δ) ≤ (9/4)Δ</div>
+<h3>שילוב שני השלבים</h3><div class="eq">d ≤ 10√δ ≤ 10√((27/4)Δ<sub>1/A</sub>) ≤ 26√Δ<sub>1/A</sub></div><div class="eq">d ≤ 10√δ ≤ 10√((9/4)Δ<sub>L/A</sub>) = 15√Δ<sub>L/A</sub></div><div class="callout">חלק 1 של המשפט הוכח: פערים קטנים מאלצים קרבה גאומטרית למשושה.</div>
+</section>
+<section id="continuity"><h2>6. הוכחת חלק 2 — רציפות</h2>
+<h3>למה 8 — הכלת הקבוצה המכווצת</h3>
+<p>נסמן ב־<span class="m">K<sup>−ε</sup></span> את הנקודות שהעיגול הסגור ברדיוס ε סביבן מוכל ב־K. אם K ו־K′ קמורות וסגורות ומרחק האוסדורף ביניהן לכל היותר ε, אז <span class="m">K<sup>−ε</sup> ⊆ K′</span>.</p><p>הוכחה: אילו נקודה x בקבוצה המכווצת הייתה מחוץ ל־K′, משפט ההפרדה היה מספק וקטור יחידה u כך ש־<span class="m">⟨y,u⟩ &lt; ⟨x,u⟩</span> לכל y ב־K′, עם הפרדה ממשית. הנקודה <span class="m">z=x+εu</span> שייכת ל־K אבל מרוחקת מ־K′ יותר מ־ε, בסתירה להגדרת המרחק.</p>
+<h3>משושה מכווץ ומשושה מנופח</h3><p>נבחר משושה H המשיג את המרחק <span class="m">ε=d(P)≤√3/4</span>. מלמה 8 ומהגדרת האוסדורף:</p><div class="eq">H<sup>−ε</sup> ⊆ P ⊆ H<sup>+ε</sup></div>
+<p>הרדיוס החסום במשושה הוא <span class="m">√3/2</span>. אם <span class="m">s=2ε/√3≤1/2</span>, המשושה המכווץ הוא המשושה המקורי מוקטן ביחס <span class="m">1−s</span>. מכאן חסם שטח. בהיקף משתמשים במונוטוניות של היקף גופים קמורים ביחס להכלה ובכך שההיקף של גוף מנופח גדל ב־<span class="m">2πε</span>.</p>
+<div class="eq">A(P) ≥ A<sub>H</sub>(1−s)² &nbsp; ; &nbsp; L(P) ≤ 6+2πε</div>
+<div class="demo"><h3>המחשה 4 — כיווץ וניפוח של המשושה</h3><div class="control"><label for="epsilon">מרחק ε</label><input id="epsilon" type="range" min="0" max=".4330127018922193" step=".001" value=".2"><output id="epsilonValue"></output></div>
+<svg id="envSvg" viewBox="0 0 440 310" role="img" aria-label="משושה מקורי עם מעטפת חיצונית מעוגלת ומשושה מכווץ"></svg>
+<div class="legend"><span style="--c:#bdd8cc">מעטפת מנופחת</span><span style="--c:#356bc8">H</span><span style="--c:#c87926">משושה מכווץ</span></div><div class="metrics"><div class="metric"><small>חסם תחתון לשטח</small><b id="envArea"></b></div><div class="metric"><small>חסם עליון להיקף</small><b id="envPerim"></b></div><div class="metric"><small>חסם לפער 1/A</small><b id="envGapA"></b></div><div class="metric"><small>חסם לפער L/A</small><b id="envGapL"></b></div></div></div>
+<h3>הצבה וקמירות</h3><div class="eq">G(ε)=(1−s)<sup>−2</sup>−1</div><div class="eq">F(ε)=(1+πε/3)(1−s)<sup>−2</sup>−1</div>
+<div class="eq">Δ<sub>1/A</sub> ≤ (1/A<sub>H</sub>)G(ε) &nbsp; ; &nbsp; Δ<sub>L/A</sub> ≤ (4/√3)F(ε)</div>
+<p>שתי הפונקציות קמורות ומתאפסות באפס. בקטע <span class="m">[0,ε₀]</span>, כאשר <span class="m">ε₀=√3/4</span>, גרף כל פונקציה נמצא מתחת למיתר בין הקצוות. בקצה מתקבל <span class="m">G(ε₀)=3</span> ו־<span class="m">F(ε₀)=3+π√3/3</span>. לכן:</p>
+<div class="eq">Δ<sub>1/A</sub> ≤ (8/3)ε ≤ 3ε</div><div class="eq">Δ<sub>L/A</sub> ≤ (16/3)(3+π√3/3)ε ≤ 26ε</div><div class="callout">חלק 2 הוכח. שני הפערים נשלטים ליניארית על ידי מרחק האוסדורף מן המשושה.</div>
+</section>
+<section id="sharpness"><h2>7. החסמים הדוקים</h2><p>שתי משפחות של מצולעים קרובים למשושה מראות למה אין להחליף את סדר השורש והסדר הליניארי בסדרים חזקים יותר.</p>
+<h3>א. הזזה לאורך המעגל</h3><p>מזיזים קודקוד אחד בזווית t. שתי זוויות מרכזיות משתנות ל־<span class="m">a+t,a−t</span>, הרדיוסים נשארים 1. לפי הפירוק:</p>
+<div class="eq">δ = sin a(1−cos t) ∼ (√3/4)t²</div>
+<p>שני הפערים מסדר <span class="m">t²</span> (השינויים מסדר ראשון בשתי הצלעות מתבטלים). מצד שני, לכל סיבוב של המשושה לפחות אחד משני הקודקודים הראשונים סוטה זוויתית בלפחות t/2; המרחק מהמשושה חסום מלמטה על ידי t/14 כאשר t קטן. למה 5 גם נותנת <span class="m">d≤t</span>. לכן <span class="m">Δ=Θ(d²)</span> וסדר השורש הכרחי ביציבות.</p>
+<h3>ב. הזזה פנימה</h3><p>קודקוד אחד נע פנימה כך שרדיוסו <span class="m">1−t</span>. כל הזוויות המרכזיות נשארות 60°:</p><div class="eq">δ = t sin a = (√3/2)t</div><p>למה 5 נותנת <span class="m">d≤t</span>. מלמה 7 שני הפערים חסומים מלמטה בקבוע כפול t ולכן גם בקבוע כפול d. זה מראה שסדר טוב מליניארי אינו אפשרי לכל המצולעים.</p>
+<div class="demo"><h3>המחשה 5 — השוואת סטייה זוויתית ורדיאלית</h3><p class="note">אותו ערך פרמטר t בשתי הדוגמאות (רדיאנים או יחידות רדיוס בהתאמה). הגרף מציג את גירעון השטח בסקאלה לוגריתמית בשני הצירים: שיפוע קרוב ל־2 לעומת 1.</p>
+<div class="control"><label for="sharpT">פרמטר t (לוגריתמי)</label><input id="sharpT" type="range" min="-3" max="-0.7" step=".02" value="-1.4"><output id="sharpTValue"></output></div>
+<svg id="sharpSvg" viewBox="0 0 440 310" role="img" aria-label="גרף לוגריתמי של גירעון שטח בהזזה לאורך המעגל ובהזזה פנימה"></svg>
+<div class="legend"><span style="--c:#356bc8">זוויתי</span><span style="--c:#c87926">רדיאלי</span></div><div class="metrics"><div class="metric"><small>δ זוויתי</small><b id="sharpAng"></b></div><div class="metric"><small>δ רדיאלי</small><b id="sharpRad"></b></div><div class="metric"><small>δ זוויתי / t²</small><b id="sharpSlopeA"></b></div><div class="metric"><small>δ רדיאלי / t</small><b id="sharpSlopeR"></b></div></div></div>
+</section>
+<section id="future"><h2>8. מה לא הוכחנו וכיווני המשך</h2>
+<ol><li>המשפט חל על כל מצולע קמור בנפרד עם לכל היותר שש צלעות. בכיסוי כללי עשויים להיות תאים בעלי יותר משש צלעות; מספר הצלעות הממוצע בלבד נשלט. יש צורך בגרסה ממוצעת מתאימה לפני הסקת יציבות של כיסוי שלם.</li><li>הקבועים אינם אופטימליים. אפשר לנסות לשפר את ההתאמה הזוויתית בטענה 6 באמצעות בחירת הסיבוב כך שסטיות הזווית יהיו בממוצע אפס.</li><li>מרכז ההשוואה קבוע: משווים למשושים שמרכזם O, ולא מאפשרים להזיז את המשושה כרצוננו.</li></ol><p class="note">העמוד עוקב אחר המסמך ״כיוון 1: יציבות ורציפות של הפערים״. ההמחשות הן הסברים נלווים ואינן תחליף להוכחה.</p>
+</section>
+<section id="pdf" class="pdf-box"><h2>המסמך המקורי — PDF</h2>
+<p>אפשר לפתוח את מסמך המחקר המקורי בן שבעת העמודים. אם הקובץ עדיין לא הועלה לשרת, ניתן לבחור אותו מהמכשיר ולקרוא אותו כאן ללא שליחה לשרת.</p>
+<div class="pdf-actions"><a id="pdfOpen" class="button" target="_blank" rel="noopener" hidden>פתיחת PDF בכרטיסייה חדשה</a><a id="pdfDownload" class="button" download="direction1 (1).pdf" hidden>הורדת PDF</a><button onclick="window.print()">שמירת ההסבר בעמוד כ־PDF</button></div>
+<p id="pdfStatus" class="note" role="status">בודק אם המסמך המקורי זמין באתר…</p>
+<label for="pdfLocal">בחירת המסמך המקורי מהמכשיר</label> <input type="file" id="pdfLocal" accept="application/pdf,.pdf">
+<iframe id="pdfFrame" title="מסמך המחקר המקורי" hidden></iframe>
+<p class="note">אם הדפדפן במכשיר אינו מציג PDF מוטמע, השתמשו בכפתור הפתיחה בכרטיסייה חדשה.</p></section>
+</article></div>
+<footer>Min Tile Cover · מחקר גאומטרי · <a href="../index.html">חזרה לעמוד הבית</a></footer>
+<script src="stability.js"></script>
+</body></html>
