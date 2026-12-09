@@ -117,6 +117,11 @@
     .ribbon .grp { flex: 0 0 auto; padding: 0 5px; }
     .ribbon .rb { width: 44px; height: 44px; flex: 0 0 44px; }
     .ribbon .grp .btns { flex: none; }
+    /* Shape picker and Fit already have dedicated mobile controls.
+       Keep the important combine, undo, clear and snap buttons in sight. */
+    .ribbon > .grp:nth-child(1), .ribbon > .grp:nth-child(2),
+    .ribbon .rb[data-tool="edit"], .ribbon #fit { display: none; }
+    .ribbon .grp.context:not(.hidden) { margin-left: 0; }
     .ribbon .grp.context { padding: 0 6px; }
     .stage { min-height: 0; }
     canvas { -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -617,6 +622,10 @@ function setTool(t) {
   if (ps.sides) $('sidesLbl').textContent = ps.sides;
   if (ps.ratio) { $('ratioLbl').textContent = ps.ratio; $('ratio').value = RATIO[t]; }
   $('ctxLabel').textContent = (TOOL_NAMES[t] || 'Shape') + ' options';
+  if (mobileLayout.matches) {
+    const ribbon=$('ribbon');
+    requestAnimationFrame(()=>{ if(ps.sides||ps.ratio)ribbon.scrollLeft=ribbon.scrollWidth;else ribbon.scrollLeft=0; });
+  }
   updateHint();
   cv.style.cursor = t === 'edit' ? 'default' : 'crosshair';
   draw();
@@ -758,7 +767,7 @@ function requestGeometry(live = false) {
 // Touch navigation is independent of mouse/pen gestures. A second finger
 // cancels the unfinished drawing gesture, then anchors the view to the pinch.
 const touchPoints = new Map();
-let pinch = null, touchBlocked = false, touchPolygon = null, lastEditTap = null;
+let pinch = null, touchBlocked = false, touchPolygon = null, lastEditTap = null, lastTouchUp = 0;
 function touchFrame() {
   const [a,b]=[...touchPoints.values()],rect=cv.getBoundingClientRect();
   return {x:(a[0]+b[0])/2-rect.left,y:(a[1]+b[1])/2-rect.top,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
@@ -776,6 +785,7 @@ function movePinch() {
   const now=toWorld(m.x,m.y);view.cx+=pinch.anchor[0]-now[0];view.cy+=pinch.anchor[1]-now[1];draw();
 }
 function finishTouch(e,cancelled=false) {
+  lastTouchUp=Date.now();
   touchPoints.delete(e.pointerId);
   if(touchBlocked){
     if(touchPoints.size>=2){const m=touchFrame();pinch={scale:view.scale,d:m.d,anchor:toWorld(m.x,m.y)};}
@@ -893,7 +903,7 @@ cv.addEventListener('pointercancel', e => {
 });
 cv.addEventListener('pointerleave', () => { if (!gesture) { hover = null; draw(); } });
 cv.addEventListener('dblclick', e => {
-  if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;
+  if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||Date.now()-lastTouchUp<500)return;
   if (tool === 'polygon' && draft.length >= 3) { finishDraft(); return; }
   if (tool === 'edit') {
     const h = nearestVertex(eventWorld(e));
